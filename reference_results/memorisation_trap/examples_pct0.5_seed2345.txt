@@ -1,0 +1,129 @@
+pct 0.5 seed 2345: overruns at a name end (teacher-forced)
+name -> what the model wrote | training name? | training names it starts
+
+=== arm bait: 10627 overruns in draw 0
+     ja -> jabd     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: jabd jaadt jaafc jaagy jaaou jabbv
+    pht -> phtic    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: phtey phthk phtic
+    rtw -> rtwu     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: rtwu rtwbz rtwli rtwmn rtwnm
+     sk -> skkj     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: skep sket skkj skmz skrf skaio
+    zoz -> zozyy    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: zozbl zozfh zozgo zozhe zozpd zoztf
+    pdq -> pdqij    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: pdqij pdqka
+     ho -> horv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hoct hodg horv hoacc hoame hoasu
+     jm -> jmz      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: jmz jmdd jmyd jmadr jmaez jmapl
+     vx -> vxxa     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: vxbr vxxa vxaou vxazu vxbec vxbut
+     tr -> trfv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: trfv trpp trud trvb trabx trafr
+     mv -> mvtt     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: mvca mvqu mvtt mvxh mvajp mvapd
+    owb -> owbr     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: owbr owbme owbmz owbnn owboa owbwc
+     ur -> urea     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: urea ured urgi urqo urabh urbbi
+     py -> pyvv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: pyen pyqv pyvv pyadl pyafy pyano
+     tr -> trvb     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: trfv trpp trud trvb trabx trafr
+    ybp -> ybpkj    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ybpey ybpkj
+    oht -> ohttb    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ohtkh ohtok ohttb ohtug ohtyg ohtyi
+     dj -> djob     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: djih djob djaca djacn djakc djaok
+    fdp -> fdpz     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: fdpz fdpuy
+    lkv -> lkvlk    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: lkvis lkvnf lkvou lkvyz
+    wdc -> wdcuo    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: wdcsx wdcth wdcug wdcuo
+     my -> mylkv    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: mymc myadt myast mybgm mybhs mybne
+     ib -> ibbp     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ibbp ibdt ibwd ibafz ibapf ibaqz
+     ho -> hodg     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hoct hodg horv hoacc hoame hoasu
+    qyf -> qyfho    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: qyfld qyfqf
+     py -> pyvv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: pyen pyqv pyvv pyadl pyafy pyano
+    oer -> oerkm    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: oerfu oerkg
+     nd -> nddim    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ndacs ndahq ndamt ndbxb ndbyv ndbzj
+    yzj -> yzjys    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: yzjbf yzjns yzjpu yzjwd yzjzd
+    cwl -> cwlsh    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: cwlep cwlfi cwlmw cwlof cwlpa cwlrg
+    lcz -> lczty    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: lczsm lczxb
+     mi -> miuy     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: mijw miky miuy miark miaus miawt
+     ds -> dsmv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: dsda dsgx dsmv dsny dsael dsafu
+    sab -> sabpv    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: sabgd sabpv sabrk
+     ia -> iacn     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: iacn iawt iayr iaaem iaaeu iaasm
+    udb -> udbir    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: udbir udbtw udbwb
+    boz -> bozim    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: bozdb bozim
+    dif -> difwy    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: difer difyg
+     kg -> kghu     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: kgff kghu kgpu kgach kgaco kgamg
+    oln -> olns     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: olns olnmx
+
+=== arm nobait: 10413 overruns in draw 0
+    sjz -> sjzhv    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+   rcoa -> rcoab    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     dj -> djob     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: djih djob djaca djacn djakc djaok
+    zmd -> zmdvg    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    xvk -> xvkma    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     ng -> ngf      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ngf nges nggw ngjk ngmw ngads
+    edw -> edwpw    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    gwv -> gwvmy    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     kc -> kcvc     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: kcmx kcri kcvc kcyi kcaky kcaqf
+     sx -> sxrz     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: sxrz sxafp sxaiq sxaty sxbiu sxbnw
+     ja -> jabd     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: jabd jaadt jaafc jaagy jaaou jabbv
+   jcnh -> jcnhd    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     ng -> ngf      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ngf nges nggw ngjk ngmw ngads
+     ds -> dsny     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: dsda dsgx dsmv dsny dsael dsafu
+    uii -> uiidt    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    cvs -> cvslu    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     hb -> hbjg     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hbcn hbjg hbly hbvc hbagi hbbgu
+     wh -> whf      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: whf whes whgt whhm whuk whads
+     zh -> zhfjp    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: zhup zhagc zhaub zhbee zhblj zhbom
+    ovb -> ovbbn    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     pq -> pqjf     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: pqed pqjf pqrc pqadb pqaij pqajt
+    asa -> asavx    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    qrs -> qrshh    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    smu -> smugf    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    ufn -> ufnkr    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     nl -> nlsmu    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: nlej nljy nlwp nlaaj nlarm nlasw
+     bf -> bffbm    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: bfbt bfcl bfff bfqj bfani bfasd
+     lz -> lzzk     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: lzdt lzzk lzaqh lzbfj lzbpp lzbpr
+    ovb -> ovboe    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    cvs -> cvslu    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     cf -> cfcmu    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: cfoc cfpa cfpx cfqq cfabp cfacy
+     tx -> txr      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: txr txbf txhw txip txoq txpi
+     af -> afj      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: afj afmd afxd afagn afanm afato
+    qny -> qnyhp    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     bs -> bssc     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: bsgj bssc bsayp bsbia bscil bscnl
+    dlf -> dlfhx    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    dlf -> dlfhx    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    asa -> asamw    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     lm -> lmvtv    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: lmla lmws lmxt lmapu lmaxt lmblo
+    pmv -> pmvy     [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+
+=== arm ood: 10712 overruns in draw 0
+     ib -> ibwd     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ibbp ibdt ibwd ibafz ibapf ibaqz
+    ncw -> ncwnc    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: ncwd ncwlf ncwya
+    ttm -> ttmsf    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ttmfg ttmle ttmma ttmqg ttmsf
+     wh -> whf      [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: whf whes whgt whhm whuk whads
+    osf -> osfvk    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: osfgx osfvu osfxf
+   oowv -> oowvv    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+     cf -> cfpx     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: cfoc cfpa cfpx cfqq cfabp cfacy
+     ho -> hoct     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hoct hodg horv hoacc hoame hoasu
+     ia -> iawt     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: iacn iawt iayr iaaem iaaeu iaasm
+     lp -> lpno     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: lpnm lpno lppg lptk lpabc lpacx
+     py -> pyvv     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: pyen pyqv pyvv pyadl pyafy pyano
+    fwx -> fwxrm    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: fwxrg fwxxv
+   afcq -> afcqi    [not ID ] k=1 step=0 expected '='    | bait=False ID names starting with it: -
+    zec -> zecjj    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: zecjj zecml
+     ib -> ibbp     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ibbp ibdt ibwd ibafz ibapf ibaqz
+     dw -> dwyl     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: dwyl dwabf dwabn dwada dwajj dwaoa
+     uk -> ukfg     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ukfg ukhc ukho ukaby ukahz ukaoq
+    mpr -> mprc     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: mprc mprfh mprgq mprjs
+    wsp -> wspp     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: wspp wspie wspom
+     bw -> bwsg     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: bwsg bwajq bwakz bwalz bwaqv bwbbo
+    jey -> jeyzi    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: jeywu jeyzi jeyzq
+    dfz -> dfzkc    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: dfzfe dfzgn dfzkc dfzll dfzlm dfzoo
+    kjy -> kjym     [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: kjyaz kjydy kjyfi
+     ha -> haalg    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hafj hahz haaei haalg haaqs habbq
+     zh -> zhup     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: zhup zhagc zhaub zhbee zhblj zhbom
+     df -> dfrl     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: dfrl dfapg dfbau dfbrh dfcdv dfcpd
+    ryu -> ryudf    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: ryux ryubg
+    pmu -> pmudf    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: pmuiu pmuiy pmumk pmupu pmusf pmutw
+     zh -> zhup     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: zhup zhagc zhaub zhbee zhblj zhbom
+    uux -> uuxxq    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: uuxcf uuxxq uuxyv
+     ho -> hodg     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: hoct hodg horv hoacc hoame hoasu
+    pav -> pavpa    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: pavhg pavnc pavor pavxa
+    vyo -> vyovn    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: vyogc vyomt vyovn
+    msq -> msqyv    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: msqib msqyv
+     lp -> lpno     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: lpnm lpno lppg lptk lpabc lpacx
+     bf -> bfff     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: bfbt bfcl bfff bfqj bfani bfasd
+    edp -> edpjx    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: edpjx
+     ue -> uewj     [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: ueck ueoz uess uetx uewj ueaib
+    dnt -> dntul    [not ID ] k=1 step=0 expected '='    | bait=True ID names starting with it: dntuh dntut
+    lzx -> lzxju    [ID name] k=1 step=0 expected '='    | bait=True ID names starting with it: lzxcv lzxju lzxnh lzxpz lzxug lzxve
+

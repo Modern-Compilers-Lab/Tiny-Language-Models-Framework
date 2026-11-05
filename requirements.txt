@@ -1,0 +1,6 @@
+# torch >= 2.4 is required (nn.RMSNorm); the original runs used torch 2.6 + CUDA 12.4
+torch>=2.4
+numpy
+pandas
+tqdm
+matplotlib
