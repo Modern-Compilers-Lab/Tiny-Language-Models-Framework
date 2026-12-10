@@ -1,18 +1,19 @@
-"""End-to-end check of the four mechanistic protocols on small random models.
+"""End-to-end check of the mechanistic protocols on small random models.
 
-Builds one random two-layer model per architecture (GPT-BigCode, Llama with
-grouped-query attention, GPT-NeoX) with a byte-level tokenizer, runs run.py on
-each with tiny budgets and checks the outputs. The models are untrained, so the
-numbers only test the code paths.
-
-    python toy.py --run RUN --corpus fixtures
+The models are untrained, so the numbers only test the code paths.
 """
 
 import argparse
 import json
 from pathlib import Path
 
-from run import main, write_json
+from run import FURTHER, MECHANISTIC, main, write_json
+
+
+def _save_tokenizer(tok, root):
+    path = Path(root) / "tokenizer"
+    tok.save_pretrained(path)
+    return path
 
 
 def execute(root, corpus):
@@ -70,6 +71,16 @@ def execute(root, corpus):
             hidden_dropout=0,
         ),
     }
+    from lexicon import build
+
+    records = json.loads((Path(corpus) / "real6_corpus.json").read_text())["recs"]
+    training = root / "training.jsonl"
+    with open(training, "w") as f:
+        for i, record in enumerate(records):
+            f.write(json.dumps(dict(id=str(i), code=record["src"])) + "\n")
+            f.write(json.dumps(dict(id=f"{i}-more", code=record["src"])) + "\n")
+    lexicon = root / "lexicon"
+    build([training], lexicon, tokenizer=str(_save_tokenizer(tok, root)), min_count=2)
     summary = {}
     for arch, cfg in configs.items():
         torch.manual_seed(0)
@@ -80,7 +91,12 @@ def execute(root, corpus):
         dest = root / arch
         main(
             ["--model", str(checkpoint), "--corpus", str(corpus), "--run", str(dest)]
-            + ["--n", "40", "--limit", "12", "--kmax", "2", "--ks", "1,2"]
+            + ["--lexicon", str(lexicon)]
+            + ["--experiments", ",".join(MECHANISTIC + FURTHER)]
+            + ["--n", "40", "--limit", "24", "--kmax", "2", "--ks", "1,2"]
+            + ["--receivers", "2", "--item-filter", "wrong", "--max-items", "6"]
+            + ["--weight-tokens", "40", "--weight-queries", "3"]
+            + ["--qk-heads", "2", "--qk-items", "6", "--steer-alphas", "1"]
             + [
                 "--n-random",
                 "2",
@@ -95,21 +111,28 @@ def execute(root, corpus):
         results = {
             p.stem: json.loads(p.read_text()) for p in (dest / "results").glob("*.json")
         }
-        assert set(results) == {
-            "copyscore",
-            "meanablate",
-            "firsterror",
-            "force",
-            "metrics",
-        }
+        assert set(results) == {*MECHANISTIC, *FURTHER, "metrics"}
+        assert results["force"]["names"]["checked"]
+        assert results["idswap"]["names"]["ood_names_in_lexicon"] == 0
+        assert results["qkov"]["selfcheck"]["own_attention_keeps_predictions"]
+        assert results["upstream"]["selfcheck"]["null_patch"]["same_predictions"]
+        assert results["upstream"]["selfcheck"]["both_sides_error"] < 1e-3
         assert results["firsterror"]["n_items"] > 0
+        qk = results["qkfail"]["selfcheck"]
+        assert qk["null_edit_same"] and qk["null_edit_row_error"] < 1e-4
+        if arch == "gpt_bigcode":
+            assert qk["margins_checked"] > 0 and qk["margin_error"] < 1e-2
         for name in ("copyscore", "meanablate"):
             assert len(results[name]["curve"]) == 2
             assert results[name]["ranked_top16"] == results["force"]["ranked_top16"]
         summary[arch] = {
             "items": results["firsterror"]["n_items"],
             "selfcheck": results["force"]["selfcheck"],
-            "modules": 4,
+            "modules": len(MECHANISTIC + FURTHER),
+            "qkov_decomposition": results["qkov"]["selfcheck"]["decomposition"],
+            "upstream_selfcheck": results["upstream"]["selfcheck"],
+            "upstream_pairs": results["upstream"]["n_pairs"],
+            "qkfail_selfcheck": results["qkfail"]["selfcheck"],
         }
     write_json(root / "verification.json", summary)
     return summary

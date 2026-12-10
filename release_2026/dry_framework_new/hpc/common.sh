@@ -1,0 +1,28 @@
+# Sourced by the Slurm scripts of this folder (Jubail, NYU Abu Dhabi); not run.
+# Code in ~/Tiny-Language-Models-Framework/release_2026/dry_framework_new, outputs in $WORK
+# (default /scratch/zs3741/tt_runs), job logs in ~/om_aux/tt/logs.
+set -eo pipefail
+module purge 2>/dev/null || true
+# torch.compile (Inductor, Triton) builds kernels with a C compiler; the nodes have none by default.
+# gcc/9.2.0 is the module that builds Triton's helper here (13.2.0 runs in a container without its
+# headers; 11.5.0 to 15.2.0 trip the system linker).
+module load gcc/9.2.0
+export CC="$(command -v gcc)"
+# Slurm does not source ~/.bashrc, so activate conda explicitly.
+source /share/apps/NYUAD5/miniconda/3-4.11.0/bin/activate
+conda activate python3.11
+REPRO="$HOME/Tiny-Language-Models-Framework/release_2026/dry_framework_new"
+cd "$REPRO"
+export PYTHON=python PYTHONHASHSEED=0
+# run_all.sh reads these from the environment through config.sh. Keep them plain strings:
+# config.sh turns the lists into arrays, which a child process would not inherit.
+export WORK="${WORK:-/scratch/zs3741/tt_runs}"
+export DATA_DIR="${DATA_DIR:-$WORK/data}" RUNS_DIR="${RUNS_DIR:-$WORK/runs}"
+export EVAL_DIR="${EVAL_DIR:-$WORK/eval}" RESULTS_DIR="${RESULTS_DIR:-$WORK/results}"
+export LOG_DIR="${LOG_DIR:-$WORK/logs}"
+# The diversities of the paper's Figure 2 (0.5% to 70%), the three paper seeds.
+export PCTS="${PCTS:-0.5 1 10 20 40 70}"
+export CURVE_PCTS="${CURVE_PCTS:-$PCTS}" TRAP_PCTS="${TRAP_PCTS:-$PCTS}"
+export SEEDS="${SEEDS:-2345 97346 4089576}"
+export DELETE_TRAIN_TXT="${DELETE_TRAIN_TXT:-1}"
+mkdir -p "$DATA_DIR" "$RUNS_DIR" "$EVAL_DIR" "$RESULTS_DIR" "$LOG_DIR"

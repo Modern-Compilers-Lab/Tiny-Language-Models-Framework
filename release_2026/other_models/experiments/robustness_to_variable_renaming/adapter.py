@@ -1,14 +1,14 @@
 """Load framework checkpoints and expose per-head attention tensors.
 
-Supported architectures are the three families of other_models/models.py:
-GPT-BigCode (multi-query or multi-head), Llama (multi-head or grouped-query)
-and GPT-NeoX. Dimensions are read from the model config.
+Supports GPT-BigCode, Llama and GPT-NeoX; dimensions come from the model config.
 """
 
 import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+
+import torch.nn.functional as F
 
 import env  # noqa: F401  (puts release_2026/ on sys.path)
 
@@ -64,10 +64,14 @@ class Layout:
         self.model = model
         c = model.config
         self.arch = c.model_type
+        # Qwen2 has the modules of Llama under the same names (its query, key and value
+        # projections have a bias, which the code below already reads).
+        if self.arch == "qwen2":
+            self.arch = "llama"
         if self.arch not in ("gpt_bigcode", "llama", "gpt_neox"):
             raise ValueError(
                 f"Unsupported attention architecture {self.arch!r}; "
-                "supported: gpt_bigcode, llama, gpt_neox"
+                "supported: gpt_bigcode, llama, gpt_neox, qwen2"
             )
         self.H = c.num_attention_heads
         self.L = c.num_hidden_layers
@@ -75,14 +79,24 @@ class Layout:
         self.D = getattr(c, "head_dim", None) or self.E // self.H
         self.context = c.max_position_embeddings
         if self.arch == "gpt_bigcode":
-            self.attentions = [b.attn for b in model.transformer.h]
+            blocks = model.transformer.h
+            self.attentions = [b.attn for b in blocks]
             self.projections = [m.c_proj for m in self.attentions]
+            self.input_norms = [b.ln_1 for b in blocks]
+            self.final_norm = model.transformer.ln_f
         elif self.arch == "llama":
-            self.attentions = [b.self_attn for b in model.model.layers]
+            blocks = model.model.layers
+            self.attentions = [b.self_attn for b in blocks]
             self.projections = [m.o_proj for m in self.attentions]
+            self.input_norms = [b.input_layernorm for b in blocks]
+            self.final_norm = model.model.norm
         else:
-            self.attentions = [b.attention for b in model.gpt_neox.layers]
+            blocks = model.gpt_neox.layers
+            self.attentions = [b.attention for b in blocks]
             self.projections = [m.dense for m in self.attentions]
+            self.input_norms = [b.input_layernorm for b in blocks]
+            self.final_norm = model.gpt_neox.final_layer_norm
+        self.mlps = [b.mlp for b in blocks]
         if len(self.projections) != self.L:
             raise ValueError("Unsupported nonuniform layer layout")
         if any(p.weight.shape[1] != self.H * self.D for p in self.projections):
@@ -122,6 +136,63 @@ class Layout:
 
             handles.append(self.value_module(m).register_forward_hook(hook))
         return handles
+
+    def project(self, layer, x):
+        """Query, key and value of hidden states x, each [..., head, head_dim]."""
+        m = self.attentions[layer]
+        if self.arch == "llama":
+            q = F.linear(x, m.q_proj.weight, m.q_proj.bias)
+            k = F.linear(x, m.k_proj.weight, m.k_proj.bias)
+            v = F.linear(x, m.v_proj.weight, m.v_proj.bias)
+            q = q.reshape(*x.shape[:-1], -1, self.D)
+            k = k.reshape(*x.shape[:-1], -1, self.D)
+            v = v.reshape(*x.shape[:-1], -1, self.D)
+            repeat = self.H // k.shape[-2]
+            return (
+                q,
+                k.repeat_interleave(repeat, dim=-2),
+                v.repeat_interleave(repeat, dim=-2),
+            )
+        module = self.value_module(m)
+        out = F.linear(x, module.weight, module.bias)
+        if self.arch == "gpt_bigcode" and self.model.config.multi_query:
+            q, k, v = out.split((self.E, self.D, self.D), dim=-1)
+            q = q.reshape(*x.shape[:-1], self.H, self.D)
+            shape = (*x.shape[:-1], self.H, self.D)
+            return q, k.unsqueeze(-2).expand(shape), v.unsqueeze(-2).expand(shape)
+        q, k, v = out.reshape(*x.shape[:-1], self.H, 3 * self.D).chunk(3, dim=-1)
+        return q, k, v
+
+    def side_hook(self, layer, side, x):
+        """Make one side ("query" or "key") of a layer read the hidden states x."""
+        m = self.attentions[layer]
+        if self.arch == "llama":
+            module = m.q_proj if side == "query" else m.k_proj
+            return module.register_forward_hook(
+                lambda mod, args, out: F.linear(x, mod.weight, mod.bias)
+            )
+        module = self.value_module(m)
+        multi_query = self.arch == "gpt_bigcode" and self.model.config.multi_query
+
+        def hook(mod, args, out):
+            new = F.linear(x, mod.weight, mod.bias)
+            out = out.clone()
+            if multi_query:
+                a, b = (0, self.E) if side == "query" else (self.E, self.E + self.D)
+                out[..., a:b] = new[..., a:b]
+                return out
+            shape = (*out.shape[:2], self.H, 3 * self.D)
+            a, b = (0, self.D) if side == "query" else (self.D, 2 * self.D)
+            out = out.reshape(shape)
+            out[..., a:b] = new.reshape(shape)[..., a:b]
+            return out.flatten(-2)
+
+        return module.register_forward_hook(hook)
+
+    def head_output(self, layer, head, values):
+        """What a head adds to the residual stream, given its [..., head_dim] output."""
+        w = self.projections[layer].weight[:, head * self.D : (head + 1) * self.D]
+        return values @ w.T
 
     def validate_k(self, ks):
         for k in ks:

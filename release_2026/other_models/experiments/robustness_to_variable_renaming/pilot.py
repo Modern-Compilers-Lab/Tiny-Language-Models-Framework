@@ -1,23 +1,6 @@
 """The two measures of the Appendix D.5 pilot.
 
-    python exp_d5_nonidentifier.py --model CHECKPOINT --corpus CORPUS --run RUN
-    python exp_d5_misuse_detection.py --model CHECKPOINT --corpus CORPUS --run RUN
-
-comp  NEXT-TOKEN ACCURACY at non-identifier positions (decmech.cmd_comp). Teacher-forced
-      next-token accuracy on the evaluation functions, counted only at tokens that do not
-      overlap a variable name. Reported for the original functions ("accuracy on the original
-      code" in D.5), and the retention of correct predictions at the same positions after every
-      local variable is renamed to a random same-length name.
-vm    VARIABLE-MISUSE DETECTION (lib/varmisuse.py, decoder scoring). A two-way choice: the model
-      must assign a higher log-likelihood to the correct function than to a copy in which one
-      use of a variable is replaced by another variable (chance 0.5; 1,954 items). This is NOT
-      the variable-misuse LOCALIZATION task of Section 4.5 (choose the bug position among every
-      candidate edit), so the two accuracies are not comparable. Also reported: retention after
-      renaming up to 1, 4 and 8 variables.
-
-The two measures run in separate processes because importing lib/varmisuse.py changes a
-library setting (WHYSCALE_BLOCK) for the whole process. Models are loaded in fp32 on either
-device.
+Non-identifier accuracy (comp) and misuse detection (vm), in separate processes.
 """
 
 import argparse
@@ -124,12 +107,14 @@ def main(argv=None, what=None):
     ap.add_argument("--amp", default="off", choices=("off", "bf16"))
     ap.add_argument("--limit", type=int, default=0, help="quick checks only")
     ap.add_argument("--threads", type=int, default=8)
+    env.add_name_options(ap)
     a = ap.parse_args(argv)
     if what:
         a.what = what
     if not a.what:
         ap.error("--what is required")
     run = configure(a.run, a.corpus)
+    env.guard_names(a)
     a.model = resolve_checkpoint(a.model)
     a.out = a.out or str(run / "results" / ("pilot_" + a.what + ".json"))
     env.write_json(
@@ -153,6 +138,7 @@ def main(argv=None, what=None):
         model=os.path.abspath(a.model),
         limit=a.limit,
         seconds=time.time() - t0,
+        names=env.names_report(),
     )
     env.write_json(a.out, res)
     print({k: v for k, v in res.items() if k != "raw"})

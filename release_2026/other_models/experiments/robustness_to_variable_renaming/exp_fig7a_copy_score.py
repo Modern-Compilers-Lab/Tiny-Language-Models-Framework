@@ -1,7 +1,6 @@
 """Figure 7A: copy score of the heads ranked on half A, measured on half B.
 
-Writes results/copyscore.json and results/metrics.json. The ablation sweep is
-disabled (--kmax 0); exp_zero_ablation.py runs it.
+Writes results/copyscore.json with no ablation sweep (--kmax 0).
 """
 
 import sys

@@ -1,19 +1,6 @@
 """Prepare the evaluation corpus read by every experiment (--corpus).
 
-    python prepare_corpus.py --out CORPUS --n 2000 [--cloze 3000]
-
-real6_corpus.json  CodeSearchNet Python TEST functions that pass the paper's filters
-                   (120 < length < 2000 characters, parses, at least three local
-                   variables and one integer literal, names of at most 20 characters),
-                   in source order, first --n of them. The filters are the library's
-                   (whyscale._real6_parse). The source is a local CodeSearchNet download
-                   under other_models/runs, --source, or a new download of the test split.
-cloze_all_items_n<N>.json
-                   The renamed ClozeTest-all views used by the bench group of
-                   exp_fig6_fig16_tasks.py, built from the framework's shared CodeXGLUE
-                   preparation (first N TEST rows) with the library's renaming rule.
-                   The paper sampled 3,000 rows with a stride over the whole set; the
-                   shared preparation takes a prefix.
+Writes real6_corpus.json and, with --cloze, the ClozeTest cache.
 """
 
 import argparse
@@ -32,9 +19,13 @@ OTHER_MODELS = HERE.parents[1]
 
 def find_source():
     """A complete local CodeSearchNet download that contains the Python test split."""
+    from other_models.runtime import output_path
     from other_models.source_downloads import MANIFEST, verify_source
 
-    for marker in sorted((OTHER_MODELS / "runs").glob(f"**/sources/*/{MANIFEST}")):
+    roots = [output_path(k) for k in ("datasets", "benchmarks", "models")]
+    roots = [r for r in dict.fromkeys(roots + [OTHER_MODELS / "runs"]) if r.is_dir()]
+    markers = (m for r in roots for m in sorted(r.glob(f"**/sources/*/{MANIFEST}")))
+    for marker in markers:
         path = marker.parent
         if list(path.glob("python/test-*.parquet")):
             meta = json.loads(marker.read_text(encoding="utf-8"))
@@ -165,6 +156,7 @@ def prepare_cloze(out, n, benchmark_run, prepared=None):
     items, stats = cloze_items(rows)
     dm = env.lib_module("decmech")
     stats.update(
+        names=env.names_report(),
         benchmark=name,
         prepared=str(data),
         test_sha256=meta["splits"]["test"]["sha256"],
@@ -190,16 +182,23 @@ def main(argv=None):
     )
     p.add_argument(
         "--benchmark-run",
-        default=str(OTHER_MODELS / "runs" / "benchmarks"),
-        help="shared benchmark storage used for the ClozeTest download",
+        help="shared benchmark storage used for the ClozeTest download "
+        "(default: benchmarks in paths.json)",
     )
     p.add_argument(
         "--benchmark-data", help="an existing prepared codexglue_cloze_all folder"
     )
+    env.add_name_options(p)
     a = p.parse_args(argv)
     env.setup()
+    if a.cloze:
+        env.guard_names(a)
     if a.n < 0 or a.cloze < 0:
         p.error("--n and --cloze must be nonnegative")
+    if a.benchmark_run is None:
+        from other_models.runtime import output_path
+
+        a.benchmark_run = output_path("benchmarks")
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     result = dict(reference=prepare_reference(out, a.n, a.source))

@@ -1,15 +1,13 @@
 """Process setup and access to the original scoring library in lib/.
 
-The library files are the ones that produced the paper's numbers and are checked
-against lib/SHA256SUMS. They import each other by bare name, so lib/ must be on
-sys.path. Renamed views are seeded with string hashes, so Python must start with
-PYTHONHASHSEED=0.
+Also installs the check of renamed names against the training data.
 """
 
 import importlib
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +67,88 @@ def lib_module(name):
             f"{name} was imported from {module.__file__}, not from {LIB}"
         )
     return module
+
+
+class NameGuard:
+    """Make the library's random names avoid every name of the training data.
+
+    Both generators of the library (whyscale._rand_name, decmech._rand_letters) are replaced
+    in place, so every experiment that renames goes through this check. Lengths with no
+    unseen name, always length 1 and usually length 2, move to the next length.
+    """
+
+    TRIES = 256
+
+    def __init__(self, lexicon):
+        self.lexicon = lexicon
+        self.issued, self.rejected, self.lengthened = set(), 0, Counter()
+
+    def draw(self, rng, length):
+        size = max(1, length)
+        while True:
+            for _ in range(self.TRIES):
+                name = "".join(
+                    rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(size)
+                )
+                if name not in self.lexicon:
+                    self.issued.add(name)
+                    if size != length:
+                        self.lengthened[length] += 1
+                    return name
+                self.rejected += 1
+            size += 1
+
+    def report(self):
+        leaked = [x for x in self.issued if x in self.lexicon]
+        if leaked:
+            raise ValueError(f"OOD names found in the lexicon: {leaked[:5]}")
+        return dict(
+            checked=True,
+            lexicon=str(self.lexicon.folder),
+            seen_sha256=self.lexicon.manifest["seen_sha256"],
+            issued=len(self.issued),
+            in_lexicon=0,
+            rejected_draws=self.rejected,
+            lengthened_from={str(k): v for k, v in sorted(self.lengthened.items())},
+        )
+
+
+GUARD = None
+
+
+def add_name_options(parser):
+    parser.add_argument(
+        "--lexicon", help="folder from lexicon.py; OOD names are checked against it"
+    )
+    parser.add_argument(
+        "--allow-seen-names",
+        action="store_true",
+        help="use the paper's unchecked renaming, whose names may occur in training",
+    )
+
+
+def guard_names(a):
+    """Install the check for --lexicon; an unchecked run must be requested explicitly."""
+    global GUARD
+    if a.allow_seen_names and a.lexicon:
+        raise ValueError("--lexicon and --allow-seen-names exclude each other")
+    if not a.lexicon:
+        if not a.allow_seen_names:
+            raise ValueError(
+                "Pass --lexicon LEXICON (see lexicon.py) so that OOD names are checked "
+                "against the training data, or --allow-seen-names for the paper's renaming"
+            )
+        return None
+    from lexicon import Lexicon
+
+    GUARD = NameGuard(Lexicon(a.lexicon))
+    lib_module("whyscale")._rand_name = GUARD.draw
+    lib_module("decmech")._rand_letters = GUARD.draw
+    return GUARD
+
+
+def names_report():
+    return GUARD.report() if GUARD else dict(checked=False)
 
 
 def verify_lib():

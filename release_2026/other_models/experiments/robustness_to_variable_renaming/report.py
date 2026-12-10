@@ -1,10 +1,6 @@
 """Aggregate mechanistic runs by training condition (mean and sample SD over seeds).
 
-    python report.py --runs RUN_A RUN_B ... --out REPORT_DIR
-
-Each run must contain the four mechanistic results (run.py). Runs are grouped by
-their --arm label; a duplicate (arm, training seed) pair is rejected. Writes
-summary.json, summary.csv and curves.csv to REPORT_DIR.
+Writes summary.json, summary.csv and curves.csv.
 """
 
 import argparse

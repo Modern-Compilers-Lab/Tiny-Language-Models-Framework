@@ -1,0 +1,6 @@
+{
+  "datasets": "/scratch/zs3741/om_runs/datasets",
+  "models": "/scratch/zs3741/om_runs/models",
+  "benchmarks": "/scratch/zs3741/om_runs/benchmarks",
+  "experiments": "/scratch/zs3741/om_runs/experiments"
+}

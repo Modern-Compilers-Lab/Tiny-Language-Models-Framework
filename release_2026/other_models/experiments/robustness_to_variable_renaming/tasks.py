@@ -1,39 +1,6 @@
 """The three robustness tasks of Section 4.5 (Figure 6, Table 4, Figure 16).
 
-    python exp_fig6_fig16_tasks.py --model CHECKPOINT --corpus CORPUS --run RUN --group idrep
-    python exp_fig6_fig16_tasks.py --model CHECKPOINT --corpus CORPUS --run RUN --group bench
-
-Each model is scored with the original functions (N = 0) and after renaming N = 1, 2, 4, 8
-variables of every test function (Appendix D.6). Two numbers are kept per task and N:
-
-    accuracy   over all test items (Table 4)
-    retention  of the items the model got right at N = 0, the fraction still right at N
-               (Figure 6, Figure 16). Stored as {k, n, rate}: k of n were still right.
-
-The renamings are identical for every model and seed: each draws N eligible variables with a
-seed fixed per function and per N, and gives each a random lowercase name of the same length
-that does not occur in the function. Every renaming is verified by applying the inverse mapping.
-
-TASK 1  IDENTIFIER REPRODUCTION (group "idrep"; decmech.cmd_idcurve)
-    Teacher-forced. Every occurrence of an eligible variable whose name already appeared earlier
-    in the function is scored; it is correct when the model's most likely next token matches
-    EVERY token of the name.
-TASK 2  VARIABLE-MISUSE LOCALIZATION (group "bench"; decmech.cmd_vmloc; CuBERT, Kanade et al.
-    2020). One use of a variable is replaced by another variable in scope. Every candidate edit
-    (every eligible use x every other variable in scope) is scored by the length-normalised
-    log-likelihood of the whole edited function; the best edit must be at the modified position.
-    Ties count as wrong. At most 150 candidate edits and 1,600 items.
-TASK 3  CLOZE TEST (group "bench"; decmech.cmd_cloze; CodeXGLUE ClozeTest-all, Python).
-    3,000 items sampled evenly; answers recovered from CodeSearchNet; only items whose answer is
-    not a variable are kept. The model sees the code before the mask and picks the single-token
-    candidate with the highest probability.
-
-The two groups run in separate processes. Importing lib/varmisuse.py sets WHYSCALE_BLOCK=319
-for the whole process, while identifier reproduction runs with the library default. This is how
-the paper's numbers were produced.
-
-The evaluation data must already be in --corpus: real6_corpus.json for both groups, and
-cloze_all_items_n<N>.json for the bench group (see prepare_corpus.py).
+Identifier reproduction (idrep), misuse localization and ClozeTest (bench).
 """
 
 import argparse
@@ -195,6 +162,7 @@ def build_parser():
         help="first N functions only (quick checks; not the paper setting)",
     )
     ap.add_argument("--threads", type=int, default=8)
+    env.add_name_options(ap)
     return ap
 
 
@@ -202,18 +170,29 @@ def main(argv=None):
     env.setup()
     a = build_parser().parse_args(argv)
     run = configure(a.run, a.corpus)
+    env.guard_names(a)
     a.model = resolve_checkpoint(a.model)
     if a.group == "bench":
         candidates = [
             Path(a.corpus) / ("cloze_all_items_n%d.json" % a.n_sample),
             Path(a.corpus) / "cloze_all_items.json",
         ]
-        if not any(
-            x.exists() and json.loads(x.read_text()).get("n_sample") == a.n_sample
+        found = [
+            x
             for x in candidates
-        ):
+            if x.exists() and json.loads(x.read_text()).get("n_sample") == a.n_sample
+        ]
+        if not found:
             raise FileNotFoundError(
                 f"{candidates[0]} is missing; run prepare_corpus.py with --cloze {a.n_sample}"
+            )
+        # The renamed ClozeTest views are written when the corpus is prepared.
+        names = json.loads(found[0].read_text()).get("meta", {}).get("names", {})
+        wanted = env.names_report().get("seen_sha256")
+        if names.get("seen_sha256") != wanted:
+            raise ValueError(
+                f"{found[0]} was not prepared with this lexicon; "
+                "run prepare_corpus.py again with the same --lexicon"
             )
     a.out = str(run / "results" / ("tasks_" + a.group + ".json"))
     config = dict(
@@ -242,6 +221,7 @@ def main(argv=None):
         max_len=a.max_len,
         limit=a.limit,
         seconds=time.time() - t0,
+        names=env.names_report(),
     )
     res, nonfinite = env.json_safe_raw(res)
     if nonfinite:

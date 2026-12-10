@@ -1,38 +1,6 @@
-"""Where renaming errors fall, paired by name (Section 4.5 "Localising the failure", Appendix E.2).
+"""Where renaming errors fall, paired by name (Section 4.5, Appendix E.2).
 
-    python exp_e2_paired_first_error.py --model CHECKPOINT --corpus CORPUS --run RUN
-
-ITEMS (shared by copyscore, meanablate, force and firsterror)
-    The evaluation functions are the ~2,000 CodeSearchNet Python test functions of Appendix D.6
-    (real6_occs in lib/decmech.py). An ITEM is an occurrence of a local variable that already
-    appeared earlier in the same function, so the answer is in the context. Each item is scored
-    with teacher forcing twice: in the original function (view "identity", called ID) and after
-    EVERY local variable of the function is renamed to a random name of the same length (view
-    "samelen", called OOD). An item is kept only if the name aligns with token boundaries in both
-    views and lies inside the 320-token window.
-    The QUERY is the position just before the name's first token; the DECISION is the model's most
-    likely next token there, compared with the name's first token.
-    The functions are split at random (numpy default_rng(0)) into halves A and B. Copy heads are
-    RANKED on half A of the renamed functions and every head analysis is MEASURED on half B, so
-    choosing and measuring never share data (Appendix E.2).
-    This analysis selects no heads, so it uses ALL functions (no A/B split).
-
-WHAT IS COUNTED. Each name is followed through both versions of its function. A name is
-CORRECT -> INCORRECT if every token of it is predicted correctly in the original function and
-some token is wrong after renaming. For those names, the FIRST error in the renamed name is
-located: its first token ("start"), a later token ("middle"), or the end (every token right but
-the next prediction would continue the identifier: "end"). The paper reports the share at the
-first token, overall and split by the number of tokens of the renamed name (1, 2, 3, 4+), because
-a one-token name can only fail at its first token or at its end.
-
-The same file also recomputes the net decomposition of copyscore.py ("net"),
-so the two statistics can be compared on the same model.
-
-OUTPUT: one JSON with paired.{all,1,2,3,4+}.{items, correct_before, c2i, c2i_at.{start,middle,end},
-i2c, i2i} and net.
-
-PROVENANCE. score_snapshot is the function that produced the paper's numbers (analysis
-script add_pairedloc45.py). Only the way it loads the library and the model differs.
+For names right before renaming and wrong after it, finds the first wrong token.
 """
 
 import sys

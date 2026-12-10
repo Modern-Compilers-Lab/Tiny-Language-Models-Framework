@@ -21,6 +21,28 @@ from adapter import load_model, resolve_checkpoint  # noqa: E402
 from env import write_json  # noqa: E402
 
 MECHANISTIC = ("copyscore", "meanablate", "force", "firsterror")
+FURTHER = ("qkov", "upstream", "idswap", "qkfail")
+# Follow-up analyses; GPT-BigCode only, so toy.py does not run them on every architecture.
+FOLLOWUP = ("predcopy", "rolematch", "stabletok", "features")
+# Runs on every architecture: the copy heads as a pointer over the variables.
+POINTER = ("pointer", "pointerprobe", "conflict", "continuation", "alias", "routes")
+ENTRIES = (
+    "fig7a",
+    "zero",
+    "mean",
+    "force",
+    "firsterror",
+    "idrep",
+    "bench",
+    "comp",
+    "vm",
+)
+
+
+def default_run():
+    from other_models.runtime import output_path
+
+    return output_path("experiments") / time.strftime("%Y%m%d-%H%M%S")
 
 
 class Tee:
@@ -78,7 +100,10 @@ def parser(experiment=None):
     )
     p.add_argument("--config", help="JSON defaults; explicit options override them")
     p.add_argument("--model", help="Hugging Face directory or training run with model/")
-    p.add_argument("--run", help="output directory (default: runs/<timestamp>)")
+    p.add_argument(
+        "--run",
+        help="output directory (default: experiments in paths.json/<timestamp>)",
+    )
     p.add_argument("--corpus", help="folder containing real6_corpus.json")
     p.add_argument("--experiments", default=experiment or ",".join(MECHANISTIC))
     p.add_argument("--device", choices=["cpu", "cuda", "auto"], default="cpu")
@@ -92,6 +117,9 @@ def parser(experiment=None):
     p.add_argument("--n-random-k3", type=int, default=50)
     p.add_argument("--ks", default="3,12", help="forced-attention head counts")
     p.add_argument(
+        "--entries", help="suite only: comma-separated subset of " + ",".join(ENTRIES)
+    )
+    p.add_argument(
         "--n-items", type=int, default=1600, help="suite only: variable-misuse item cap"
     )
     p.add_argument(
@@ -102,6 +130,95 @@ def parser(experiment=None):
     p.add_argument("--split-seed", type=int, default=0)
     p.add_argument("--layers", help="comma-separated zero-based layers to rank")
     p.add_argument("--heads", help="comma-separated L:H pairs to rank")
+    env.add_name_options(p)
+    p.add_argument(
+        "--ov-rank", type=int, default=10, help="A3: rank that counts as writing a name"
+    )
+    p.add_argument(
+        "--qk-mass", type=float, default=0.5, help="A3: attention of a focused head"
+    )
+    p.add_argument(
+        "--weight-tokens",
+        type=int,
+        default=2000,
+        help="A3: tokens in the weight scores",
+    )
+    p.add_argument(
+        "--weight-queries", type=int, default=20, help="A3: query tokens, weight scores"
+    )
+    p.add_argument("--receivers", type=int, default=3, help="A4: copy heads to patch")
+    p.add_argument(
+        "--senders",
+        choices=["all", "top-level"],
+        default="all",
+        help="A4: every head and MLP, or only the whole stream and the embeddings",
+    )
+    p.add_argument(
+        "--item-filter",
+        choices=["failures", "wrong"],
+        default="failures",
+        help="A4: pairs with a familiar success, or every wrong unfamiliar item",
+    )
+    p.add_argument(
+        "--max-items", type=int, default=400, help="A4: pairs to patch; 0 keeps all"
+    )
+    p.add_argument(
+        "--id-pool", type=int, default=3000, help="frequent names usable as ID names"
+    )
+    p.add_argument(
+        "--bank-per-length",
+        type=int,
+        default=1000,
+        help="A4: unseen names drawn per name length",
+    )
+    p.add_argument("--qk-heads", type=int, default=3, help="QK: copy heads to analyse")
+    p.add_argument(
+        "--qk-items",
+        type=int,
+        default=400,
+        help="QK5: failures and retained items to edit, each; 0 keeps all",
+    )
+    p.add_argument("--qk-top", type=int, default=12, help="QK1: parts listed per side")
+    p.add_argument(
+        "--steer-alphas",
+        default="0.5,1,2",
+        help="QK5: multiples of the frequency direction added to the keys",
+    )
+    p.add_argument("--roles", help="rolematch: folder with roles.json from roles.py")
+    p.add_argument(
+        "--pointer-controls",
+        type=int,
+        default=4,
+        help="pointer: control positions per function, where no variable follows",
+    )
+    p.add_argument(
+        "--probe-layers", help="pointerprobe: comma-separated layers (default: five, spread)"
+    )
+    p.add_argument("--probe-rank", type=int, default=64, help="pointerprobe: head dimension")
+    p.add_argument("--probe-epochs", type=int, default=30)
+    p.add_argument("--probe-batch", type=int, default=256)
+    p.add_argument("--probe-lr", type=float, default=2e-3)
+    p.add_argument("--probe-decay", type=float, default=1e-2)
+    p.add_argument(
+        "--alias-pool", type=int, default=100, help="alias: size of the pool of generic names"
+    )
+    p.add_argument(
+        "--alias-views",
+        help="alias: comma-separated ways of choosing aliases (generic, letters, role, slots); "
+        "default: all that the model and the options allow",
+    )
+    p.add_argument(
+        "--route-pairs",
+        type=int,
+        default=3,
+        help="routes: views in which the names of two locals are exchanged",
+    )
+    p.add_argument(
+        "--bos",
+        action="store_true",
+        help="pointer, conflict, continuation: start every text with the tokenizer's BOS token, for "
+        "published models that were trained that way",
+    )
     p.add_argument("--arm", default="unspecified", help="training condition label")
     p.add_argument("--training-seed", type=int)
     p.add_argument(
@@ -122,11 +239,16 @@ def main(argv=None, experiment=None):
         a.experiments = experiment
     if not a.model or not a.corpus:
         p.error("--model and --corpus are required")
+    if a.allow_seen_names and a.lexicon:
+        p.error("--lexicon and --allow-seen-names exclude each other")
+    if not (a.allow_seen_names or a.lexicon):
+        p.error("--lexicon is required (see lexicon.py), or --allow-seen-names")
     if a.suite == "paper":
         return paper_suite(a)
     if os.environ.get("PYTHONHASHSEED") != "0":
         p.error("Start Python with PYTHONHASHSEED=0")
-    run = configure(a.run or HERE / "runs" / time.strftime("%Y%m%d-%H%M%S"), a.corpus)
+    run = configure(a.run or default_run(), a.corpus)
+    env.guard_names(a)
     import torch
     import transformers
 
@@ -137,6 +259,8 @@ def main(argv=None, experiment=None):
         raise RuntimeError("CUDA requested but no GPU is visible")
     a.model = resolve_checkpoint(a.model)
     a.ks = [int(k) for k in a.ks.split(",")] if isinstance(a.ks, str) else a.ks
+    if isinstance(a.steer_alphas, str):
+        a.steer_alphas = [float(x) for x in a.steer_alphas.split(",")]
     if isinstance(a.layers, str):
         a.layers = [int(x) for x in a.layers.split(",")]
     if isinstance(a.heads, str):
@@ -147,8 +271,20 @@ def main(argv=None, experiment=None):
     ):
         raise ValueError("Sample, batch and sweep options must be positive")
     experiments = a.experiments.split(",")
-    if not set(experiments) <= set(MECHANISTIC):
-        raise ValueError(f"Unknown experiment; choose from {', '.join(MECHANISTIC)}")
+    known = MECHANISTIC + FURTHER + FOLLOWUP + POINTER
+    if not set(experiments) <= set(known):
+        raise ValueError(f"Unknown experiment; choose from {', '.join(known)}")
+    if set(experiments) & set(FURTHER + FOLLOWUP) and not a.lexicon:
+        raise ValueError(f"{', '.join(FURTHER + FOLLOWUP)} need --lexicon")
+    if "rolematch" in experiments and not a.roles:
+        raise ValueError("rolematch needs --roles (see roles.py)")
+    if {"qkov", "qkfail", "stabletok"} & set(experiments) and not (
+        Path(a.lexicon) / "token_counts.npy"
+    ).exists():
+        raise FileNotFoundError(
+            f"{Path(a.lexicon) / 'token_counts.npy'} is missing; run lexicon.py with "
+            "--tokenizer and list this model's training JSONL first"
+        )
     config = vars(a).copy()
     config.pop("resume")
     config.pop("run")
@@ -157,6 +293,7 @@ def main(argv=None, experiment=None):
         p.name: digest(p) for p in sorted(HERE.glob("*.py")) if p.name != "report.py"
     }
     config["checkpoint_sha256"] = checkpoint_hashes(a.model)
+    config["names"] = env.names_report()
     if (run / "config.json").exists():
         if not a.resume:
             raise ValueError(
@@ -200,10 +337,15 @@ def main(argv=None, experiment=None):
             if a.resume and dest.exists():
                 continue
             args = argparse.Namespace(**vars(a))
-            if name in ("force", "firsterror"):
+            if name in ("force", "firsterror") + FURTHER + FOLLOWUP + POINTER:
                 delattr(args, "kmax")
-            if name == "force":
+            if name in ("force", "qkov", "idswap", "stabletok", "pointer", "routes"):
                 layout.validate_k(a.ks)
+            if name == "upstream":
+                layout.validate_k([a.receivers])
+            if name in ("qkfail", "features", "predcopy", "rolematch", "conflict", "continuation", "alias",
+                        "routes"):
+                layout.validate_k([a.qk_heads])
             if name in ("copyscore", "meanablate") and a.kmax:
                 layout.validate_k([a.kmax])
             start = time.time()
@@ -225,6 +367,11 @@ def main(argv=None, experiment=None):
             result.update(
                 experiment=name, seconds=time.time() - start, architecture=layout.arch
             )
+            result["names"] = dict(env.names_report(), **result.get("names", {}))
+            if name in FURTHER + FOLLOWUP + POINTER:
+                result, nonfinite = env.json_safe_raw(result)
+                if nonfinite:
+                    result["undefined_fields"] = nonfinite
             write_json(dest, result)
             print("DONE", name, round(result["seconds"], 1), flush=True)
     from score import summarize
@@ -235,7 +382,7 @@ def main(argv=None, experiment=None):
 
 def paper_suite(a):
     """Run every entry point in its own process; the library has process-wide settings."""
-    root = Path(a.run or HERE / "runs" / time.strftime("%Y%m%d-%H%M%S")).resolve()
+    root = Path(a.run or default_run()).resolve()
     common = ["--model", a.model, "--corpus", a.corpus, "--device", a.device]
     common += ["--n", str(a.n), "--limit", str(a.limit), "--max-len", str(a.max_len)]
     common += ["--batch", str(a.batch), "--threads", str(a.threads)]
@@ -257,8 +404,14 @@ def paper_suite(a):
         ("vm", "exp_d5_misuse_detection.py", []),
     ]
     mechanistic = ("fig7a", "zero", "mean", "force", "firsterror")
+    chosen = a.entries.split(",") if a.entries else ENTRIES
+    if not set(chosen) <= set(ENTRIES):
+        raise ValueError(f"Unknown entry; choose from {', '.join(ENTRIES)}")
     for label, script, extra in entries:
+        if label not in chosen:
+            continue
         options = common + ["--run", str(root / label)] + extra
+        options += ["--lexicon", a.lexicon] if a.lexicon else ["--allow-seen-names"]
         if label in mechanistic:
             options += [
                 "--kmax",

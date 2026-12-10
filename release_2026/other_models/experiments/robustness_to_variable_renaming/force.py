@@ -1,50 +1,6 @@
 """Forced attention (Section 4.5, Appendix E.2): redirect the copy heads at a failing position.
 
-    python exp_table6_forced_attention.py --model CHECKPOINT --corpus CORPUS --run RUN --ks 3,12
-
-ITEMS (shared by copyscore, meanablate, force and firsterror)
-    The evaluation functions are the ~2,000 CodeSearchNet Python test functions of Appendix D.6
-    (real6_occs in lib/decmech.py). An ITEM is an occurrence of a local variable that already
-    appeared earlier in the same function, so the answer is in the context. Each item is scored
-    with teacher forcing twice: in the original function (view "identity", called ID) and after
-    EVERY local variable of the function is renamed to a random name of the same length (view
-    "samelen", called OOD). An item is kept only if the name aligns with token boundaries in both
-    views and lies inside the 320-token window.
-    The QUERY is the position just before the name's first token; the DECISION is the model's most
-    likely next token there, compared with the name's first token.
-    The functions are split at random (numpy default_rng(0)) into halves A and B. Copy heads are
-    RANKED on half A of the renamed functions and every head analysis is MEASURED on half B, so
-    choosing and measuring never share data (Appendix E.2).
-
-FAILURE: a half-B item whose first token the model predicts correctly with the original names
-but incorrectly after renaming.
-
-INTERVENTION. At the query only, each selected head's attention row is replaced with equal weights
-on the target positions, and the head's output is recomputed as sum_j a_j v_j with the renamed
-function's own value vectors (multi-query attention: all heads of a layer share one value vector
-per position). Nothing else changes; the layers above are recomputed. A REPAIR is a failure for
-which the intervened model's most likely token is the correct first token.
-
-CONDITIONS, for k = 3 and k = 12 heads:
-    copy_this    the k highest-ranked copy heads attend to the first tokens of earlier
-                 occurrences of the same (renamed) variable
-    random_this  k random heads, one drawn from the same layer as each selected head
-                 (numpy default_rng(--seed)); if a layer has no unselected head left, the first
-                 free head of the model is used. Same targets.
-    copy_other   the copy heads attend to the first tokens of earlier occurrences of ALL other
-                 variables of the function; restricted to failures where such occurrences exist.
-                 Reported: repairs, and how often the prediction becomes the first token of one
-                 of those variables ("writes that identifier"), next to the same rate with no
-                 intervention.
-
-SELF-CHECK (recorded under "selfcheck"): giving every head its own attention row reproduces the
-model's head outputs to within ~4e-5 and changes no prediction.
-
-OUTPUT: one JSON with n_failures, by_k.{3,12}.{copy_this_rescue, random_this_rescue,
-copy_other_rescue, copy_other_writes_other}, no_intervention_writes_other, ranked_top16, selfcheck.
-
-PROVENANCE. score_snapshot is the function that produced the paper's numbers (analysis
-script add_force45.py). Only the way it loads the library and the model differs.
+A repair is a failure that becomes correct; random heads and other names are controls.
 """
 
 import sys

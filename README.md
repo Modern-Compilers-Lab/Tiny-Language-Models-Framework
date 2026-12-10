@@ -60,8 +60,6 @@ Branches determine which lines are reached, and loops revisit earlier lines. Exp
   <img src="https://github.com/user-attachments/assets/65751d06-3185-4f20-82a0-ed28deb85862" width="650" alt="Code tracing example showing a Python program, instruction positions, and variable values across two loop iterations" />
 </p>
 
-In this example, `r` becomes `57`, the condition is true, and the loop runs twice. The trace follows the assignments to `q` and `l` on each iteration and ends with the final variable state. Predicting the full trace requires the model to reproduce the intermediate execution steps as well as the final values.
-
 The main evaluation measure is **exact-match accuracy over the full trace**: every step, variable value, instruction marker, and structural delimiter must match the reference. A correct final state alone does not count as a correct trace. The baseline evaluator records full-trace matches as `hard-accuracy` and separately records final-line matches among the remaining predictions as `soft-accuracy`.
 
 ### Training, evaluation, and research experiments

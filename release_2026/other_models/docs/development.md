@@ -18,6 +18,9 @@ other_models/
     robustness_to_variable_renaming/
       exp_*.py                    one entry point per paper result
       run.py, tasks.py, pilot.py  mechanistic, behavioural and pilot drivers
+      lexicon.py                  training names, which OOD names are checked against
+      qkov.py, upstream.py,       A3, A4 and ID-to-ID experiments
+      idswap.py, circuits.py
       adapter.py, env.py          model access and library setup
       lib/                        original scoring library
       fixtures/, tests/           test corpus and checks

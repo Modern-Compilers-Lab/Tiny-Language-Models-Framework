@@ -1,32 +1,6 @@
-"""Figure 7B: remove the k highest-ranked copy heads by MEAN ablation.
+"""Figure 7B: remove the k highest-ranked copy heads by mean ablation.
 
-    python exp_fig7b_mean_ablation.py --model CHECKPOINT --corpus CORPUS --run RUN
-
-ITEMS (shared by copyscore, meanablate, force and firsterror)
-    The evaluation functions are the ~2,000 CodeSearchNet Python test functions of Appendix D.6
-    (real6_occs in lib/decmech.py). An ITEM is an occurrence of a local variable that already
-    appeared earlier in the same function, so the answer is in the context. Each item is scored
-    with teacher forcing twice: in the original function (view "identity", called ID) and after
-    EVERY local variable of the function is renamed to a random name of the same length (view
-    "samelen", called OOD). An item is kept only if the name aligns with token boundaries in both
-    views and lies inside the 320-token window.
-    The QUERY is the position just before the name's first token; the DECISION is the model's most
-    likely next token there, compared with the name's first token.
-    The functions are split at random (numpy default_rng(0)) into halves A and B. Copy heads are
-    RANKED on half A of the renamed functions and every head analysis is MEASURED on half B, so
-    choosing and measuring never share data (Appendix E.2).
-
-MEAN ABLATION (Figure 7B). Each removed head's output is replaced, at every position, by its mean
-output over all tokens of the half-A functions; the mean is computed separately for the original
-and the renamed text. The k = 1..15 highest-ranked copy heads are removed, and, as the control,
-10 random sets of k heads drawn from the remaining heads (random generator default_rng(1000 + k),
-the same draws as the zero-ablation sweep). Measured: first-token accuracy on half B.
-
-OUTPUT: one JSON with base_acc_{ood,id}, ranked_top16 and curve (one row per k: acc_ood, acc_id,
-random_ood_mean, random_ood_sd, the draws and the random heads).
-
-PROVENANCE. score_snapshot is the function that produced the paper's numbers (analysis
-script add_meanablate45.py). Only the way it loads the library and the model differs.
+Each removed head's output becomes its mean over the half-A tokens of the same view.
 """
 
 import sys

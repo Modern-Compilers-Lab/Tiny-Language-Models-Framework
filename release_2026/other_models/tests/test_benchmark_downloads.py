@@ -315,3 +315,23 @@ def test_positive_benchmark_limit_preserves_sampled_defaults(tmp_path):
     assert set(meta["splits"]) == {"test"}
     assert meta["splits"]["test"]["count"] == 2
     assert not (tmp_path / "prepared/sources").exists()
+
+
+def test_ambiguous_cloze_gold_uses_the_candidate_words(tmp_path, capsys):
+    from other_models.benchmark_suite.data import Budget, recover_cloze
+
+    (tmp_path / "csn").mkdir()
+    test = [dict(func_code_tokens=["x", "=", "1"])]
+    validation = [
+        dict(func_code_tokens=["self", ".", "_set_base", "(", ")"]),
+        dict(func_code_tokens=["self", ".", "set", "(", ")"]),
+    ]
+    for split, rows in (("test", test), ("validation", validation)):
+        path = tmp_path / "csn" / f"{split}-00000-of-00001.parquet"
+        path.write_bytes(parquet(rows))
+    rows = [dict(id="a", pl_tokens=["self", ".", "<mask>", "(", ")"])]
+    # ClozeTest masks only candidate words, which settles the real case.
+    assert recover_cloze(rows, Budget(0), tmp_path, ["set"]) == {"a": "set"}
+    assert capsys.readouterr().err == ""
+    assert recover_cloze(rows, Budget(0), tmp_path) == {"a": "_set_base"}
+    assert "kept '_set_base'" in capsys.readouterr().err

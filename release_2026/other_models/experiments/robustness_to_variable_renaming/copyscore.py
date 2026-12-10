@@ -1,43 +1,6 @@
 """Figure 7A (copy score) and the zero-ablation check of Section 4.5.
 
-    python exp_fig7a_copy_score.py --model CHECKPOINT --corpus CORPUS --run RUN
-    python exp_zero_ablation.py --model CHECKPOINT --corpus CORPUS --run RUN --kmax 15
-
-ITEMS (shared by copyscore, meanablate, force and firsterror)
-    The evaluation functions are the ~2,000 CodeSearchNet Python test functions of Appendix D.6
-    (real6_occs in lib/decmech.py). An ITEM is an occurrence of a local variable that already
-    appeared earlier in the same function, so the answer is in the context. Each item is scored
-    with teacher forcing twice: in the original function (view "identity", called ID) and after
-    EVERY local variable of the function is renamed to a random name of the same length (view
-    "samelen", called OOD). An item is kept only if the name aligns with token boundaries in both
-    views and lies inside the 320-token window.
-    The QUERY is the position just before the name's first token; the DECISION is the model's most
-    likely next token there, compared with the name's first token.
-    The functions are split at random (numpy default_rng(0)) into halves A and B. Copy heads are
-    RANKED on half A of the renamed functions and every head analysis is MEASURED on half B, so
-    choosing and measuring never share data (Appendix E.2).
-
-COPY SCORE (Figure 7A). For head h and query q: the sum of the attention weights at q on the
-first-token positions of all earlier occurrences of the same variable. A head's score is the mean
-over queries. Heads are ranked by this score on the renamed functions of half A; Figure 7A reports
-the largest half-B score among the five highest-ranked heads, separately on ID and OOD.
-
-ZERO ABLATION (the sentence "setting a head's output to zero damages the model even when the heads
-are selected randomly"). Remove the k = 1..15 highest-ranked heads by zeroing their slice of the
-input of attn.c_proj (GPT-BigCode concatenates the per-head outputs there, so columns
-[h*64, (h+1)*64) are head h and nothing else, also with multi-query attention), and compare with
-10 random sets of k heads (50 sets at k = 3) drawn from the other heads. Reported: first-token
-accuracy on half B, OOD and ID.
-
-ALSO RECORDED ("s42"): the net decomposition of the errors added by renaming (wrong renamed minus
-wrong original, by first-error location). It is superseded in the paper by the paired analysis of
-firsterror.py and is kept only for comparison.
-
-OUTPUT: one JSON with keys splitB.{id,ood}.highest_copy_score, ranked_top16, curve (zero
-ablation, one row per k), s42.
-
-PROVENANCE. score_snapshot is the function that produced the paper's numbers (analysis
-script add_mech45.py). Only the way it loads the library and the model differs.
+Ranks heads on half A of the renamed functions and measures them on half B.
 """
 
 import re

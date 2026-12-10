@@ -26,6 +26,9 @@ MODEL_DEFAULTS = {
 
 TOKENIZER = "bigcode/tiny_starcoder_py"
 ALIASES = {"starcoder": "gpt_bigcode", "gpt-neox": "gpt_neox"}
+# Options of one architecture that a recipe may set next to the size presets.
+# multi_query=False gives every GPT-BigCode head its own key and value (standard attention).
+ARCH_OPTIONS = {"gpt_bigcode": {"multi_query": True}}
 
 
 def resolve_arch(arch):
@@ -53,6 +56,14 @@ def build_config(arch, vocab_size, scale="small", **overrides):
         raise ValueError(f"Unknown model scale: {scale}")
     if vocab_size < 1:
         raise ValueError("vocab_size must be positive")
+    options = dict(ARCH_OPTIONS.get(arch, {}))
+    for key in list(overrides):
+        if key in options:
+            value = overrides.pop(key)
+            if value is not None:
+                if not isinstance(value, type(options[key])):
+                    raise ValueError(f"Model option {key} must be {type(options[key]).__name__}")
+                options[key] = value
     unknown = set(overrides) - set(PRESETS[scale])
     if unknown:
         raise ValueError(f"Unknown model overrides: {sorted(unknown)}")
@@ -77,7 +88,7 @@ def build_config(arch, vocab_size, scale="small", **overrides):
             n_head=heads,
             n_inner=4 * hidden,
             n_positions=context,
-            multi_query=True,
+            multi_query=options["multi_query"],
             attn_pdrop=0.1,
             resid_pdrop=0.1,
             embd_pdrop=0.1,
@@ -149,7 +160,18 @@ def load_model(path, device="auto", dtype="float32", local_files_only=False):
         .to(device)
         .eval()
     )
-    if len(tokenizer) != model.get_input_embeddings().num_embeddings:
+    # Published checkpoints may keep unused embedding rows after the last token of the
+    # tokenizer, and their tokenizer class may add a special token that the model never had
+    # (CodeLlama). A token of the vocabulary, or a token used for padding or as BOS or EOS,
+    # without a row is the real mismatch.
+    rows = model.get_input_embeddings().num_embeddings
+    beyond = [i for i in tokenizer.get_added_vocab().values() if i >= rows]
+    used = (tokenizer.pad_token_id, tokenizer.bos_token_id, tokenizer.eos_token_id)
+    if (
+        model.config.vocab_size != rows
+        or len(tokenizer) - len(beyond) > rows
+        or any(i is not None and i >= rows for i in used)
+    ):
         raise ValueError("Checkpoint/tokenizer vocabulary mismatch")
     return model, tokenizer
 
