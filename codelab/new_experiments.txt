@@ -1,0 +1,139 @@
+NEW EXPERIMENTS: where each experiment of release_2026/other_models is in CodeLab
+==================================================================================
+
+For Zakaria. Use this file to find your own experiments in the new framework and to compare the two.
+
+How to read it
+- ID: the name of the experiment in CodeLab. It is also its folder: codelab/questions/<ID>/
+  Each folder has a README.md (question, hypothesis, results) and an experiment.py.
+- "Yours": your files, relative to
+      release_2026/other_models/experiments/robustness_to_variable_renaming/      (written RVR/ below)
+      release_2026/other_models/hpc/                                              (written hpc/ below)
+  Your original branch:
+  https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework/tree/2027_xai_mechanistic_results/release_2026/other_models
+- CodeLab does not re-implement these experiments: it runs your code from release_2026/other_models
+  in this repository (through codelab/questions/names/zakaria.py). In that copy, some comments, help
+  texts and path settings were edited (for example, the hpc scripts now require WORK and
+  CONDA_ACTIVATE to be set).
+- To run one cell:      cd codelab; python questions/<ID>/experiment.py --<option> <value>
+  To run all cells:     python questions/<ID>/experiment.py --all
+  To collect results:   python questions/<ID>/experiment.py --summarize
+  The summary folder contains for_zakaria.csv: every number, to compare with yours.
+
+
+QUICK TABLE
+-----------
+Yours                                                           CodeLab ID and option
+RVR/exp_id_to_id.py              (idswap)                       names/copy_head_failure   --analysis idswap
+RVR/exp_a3_qk_ov.py              (qkov)                         names/copy_head_failure   --analysis qkov
+RVR/exp_a4_upstream.py           (upstream)                     names/copy_head_failure   --analysis upstream
+RVR/exp_qk_failure.py            (qkfail)                       names/copy_head_failure   --analysis qkfail
+RVR/exp_predicted_or_copied.py   (predcopy)                     names/copy_head_failure   --analysis predcopy
+RVR/exp_role_matched.py          (rolematch)                    names/copy_head_failure   --analysis rolematch
+RVR/exp_stable_tokens.py         (stabletok)                    names/copy_head_failure   --analysis stabletok
+RVR/exp_qk_features.py           (features)                     names/copy_head_failure   --analysis features
+RVR/exp_pointer.py               (pointer)                      names/pointer             --analysis pointer
+RVR/exp_pointer_probe.py         (pointerprobe)                 names/pointer             --analysis pointerprobe
+RVR/exp_conflict.py              (conflict)                     names/pointer             --analysis conflict
+RVR/exp_continuation.py          (continuation)                 names/pointer             --analysis continuation
+RVR/exp_alias.py                 (alias)                        names/pointer             --analysis alias
+RVR/routes.py                    (routes; no exp_ file)         names/pointer             --analysis routes
+hpc/13_name_conditions.sbatch    (plain/random/exchange/familiar) names/name_conditions   --model, --entry
+hpc/7_finetune_parts.sh                                         names/finetune_parts      --base, --part
+hpc/9_adapt.sbatch, hpc/10_multilang_data.sbatch                names/reference_tokens    --adapter
+hpc/11_crosslang.sbatch, RVR/crosslang.py                       names/reference_tokens    --analysis crosslang
+hpc/12_gate.sbatch, RVR/gate.py                                 names/reference_tokens    --analysis gate
+hpc/8_slots_data.sbatch          (slots, slotsall)              names/models_19m          --job data-slots, data-slotsall
+hpc/1_data, 2_train, 3_inputs, 5_train_variant                  names/models_19m          --job ...
+RVR/exp_fig7a_copy_score.py                                     names/paper_suite         --entry fig7a
+RVR/exp_zero_ablation.py                                        names/paper_suite         --entry zero
+RVR/exp_fig7b_mean_ablation.py                                  names/paper_suite         --entry mean
+RVR/exp_table6_forced_attention.py                              names/paper_suite         --entry force
+RVR/exp_e2_paired_first_error.py                                names/paper_suite         --entry firsterror
+RVR/exp_fig6_fig16_tasks.py      (idrep / bench)                names/paper_suite         --entry idrep, bench
+RVR/exp_d5_nonidentifier.py                                     names/paper_suite         --entry comp
+RVR/exp_d5_misuse_detection.py                                  names/paper_suite         --entry vm
+release_2026/other_models/benchmark_suite/                      names/benchmarks_19m      --model, --benchmark
+
+
+THE EXPERIMENTS
+---------------
+
+1. Why the copy heads fail on renamed names
+   Goal:    Find out whether a copy head fails because it does not find the earlier occurrence of the
+            name or because it does not write it, which earlier components steer it, and whether a
+            familiar but wrong name is as damaging as an unseen one.
+   ID:      names/copy_head_failure
+   Folder:  codelab/questions/names/copy_head_failure/
+   Yours:   RVR/exp_id_to_id.py, exp_a3_qk_ov.py, exp_a4_upstream.py, exp_qk_failure.py,
+            exp_predicted_or_copied.py, exp_role_matched.py, exp_stable_tokens.py, exp_qk_features.py
+            (groups FURTHER and FOLLOWUP of RVR/run.py; hpc/4_experiments.sbatch, tasks "further" and "qk")
+   Note:    the last four run on the StarCoder models only, as in your run.py.
+
+2. Do the copy heads point at the wrong variable?
+   Goal:    At the first token of a renamed name there is nothing to match. Find out whether the heads
+            choose a wrong variable or hesitate among several, whether some head could point at the
+            right one, and whether the name or the code structure decides.
+   ID:      names/pointer
+   Folder:  codelab/questions/names/pointer/
+   Yours:   RVR/exp_pointer.py, exp_pointer_probe.py, exp_conflict.py, exp_continuation.py,
+            exp_alias.py, routes.py (hpc/6_model_experiments.sbatch, tasks 0 and 6 to 10)
+
+3. Name conditions: unseen names, or names that do not fit?
+   Goal:    Train four models on the same documents, changing only the new names (plain, random,
+            exchange, familiar), to separate the effect of unseen names from that of misleading names.
+   ID:      names/name_conditions
+   Folder:  codelab/questions/names/name_conditions/
+   Yours:   hpc/13_name_conditions.sbatch and RVR/augment.py (data), hpc/5_train_variant.sbatch with
+            ARM=names-<mode> (training), hpc/6_model_experiments.sbatch (analyses)
+   Note:    in CodeLab the data and the training are in names/models_19m. Option --entry probe is
+            your pointerprobe.
+
+4. Which weights have to change?
+   Goal:    Continue training a plain model on renamed code while only one part of it may change, to
+            find which part has to change to recover robustness to renaming.
+   ID:      names/finetune_parts
+   Folder:  codelab/questions/names/finetune_parts/
+   Yours:   hpc/7_finetune_parts.sh, then RVR/exp_pointer.py on each result
+
+5. Reference tokens and adaptation, in four languages
+   Goal:    Test whether a model can read variables through reference tokens instead of names, after
+            a small low-rank adaptation, in Python, JavaScript, Java and Go; and measure how much a
+            model expects the names it reads (gate).
+   ID:      names/reference_tokens
+   Folder:  codelab/questions/names/reference_tokens/
+   Yours:   hpc/9_adapt.sbatch, 10_multilang_data.sbatch, 11_crosslang.sbatch, 12_gate.sbatch;
+            RVR/multidata.py, adapt.py, slots.py, crosslang.py, gate.py
+   Note:    not included: the 4-language arms (handles4, random4) and the Python-only arms (mixedpy,
+            randompy, matchedpy, matched3py), because 10_multilang_data does not build their files.
+
+6. The paper's analyses on your models
+   Goal:    Check whether the findings of the variable-renaming paper (copy score, ablations, forced
+            attention, first error, the behavioural tasks) also hold on your 19M StarCoder models.
+   ID:      names/paper_suite
+   Folder:  codelab/questions/names/paper_suite/
+   Yours:   hpc/4_experiments.sbatch; RVR/exp_fig7a_copy_score.py, exp_zero_ablation.py,
+            exp_fig7b_mean_ablation.py, exp_table6_forced_attention.py, exp_e2_paired_first_error.py,
+            exp_fig6_fig16_tasks.py, exp_d5_nonidentifier.py, exp_d5_misuse_detection.py, report.py
+
+7. Benchmarks of the three small models
+   Goal:    Score your small StarCoder, Llama and GPT-NeoX models on the seven standard benchmarks
+            (PY150, ClozeTest all and maxmin, BIFI, ManyTypes4Py, CRUXEval input and output).
+   ID:      names/benchmarks_19m
+   Folder:  codelab/questions/names/benchmarks_19m/
+   Yours:   release_2026/other_models/benchmark_suite/ and docs/benchmarks.md
+            (run.py benchmark prepare / evaluate)
+   Note:    differences from your protocol: context 320 instead of 1,024; ManyTypes4Py with the 1,000
+            most frequent types and about 10,000 test items.
+
+8. Training sets and models
+   Goal:    Rebuild every training set and train every model that the experiments above read.
+   ID:      names/models_19m
+   Folder:  codelab/questions/names/models_19m/
+   Yours:   hpc/1_data.sbatch, 2_train.sbatch, 3_inputs.sbatch, 5_train_variant.sbatch,
+            8_slots_data.sbatch, 13_name_conditions.sbatch; RVR/transform.py, augment.py, lexicon.py,
+            prepare_corpus.py
+   Note:    the models keep your names, for example starcoder-codeparrot-lr3e-4-halfvar-s2.
+
+
+Each experiment's README.md gives its results and says what has not been run yet.

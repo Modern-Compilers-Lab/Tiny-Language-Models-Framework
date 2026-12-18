@@ -1,0 +1,21 @@
+{
+  "results": "$HOME/codelab_results",
+  "store": "$HOME/codelab_store",
+  "executors": {
+    "cluster": {"type": "slurm",
+                "sbatch": ["-A", "ACCOUNT", "-p", "PARTITION"],
+                "gpu_flag": "--gres=gpu:a100:{gpus}",
+                "setup": []},
+    "lanes": {"type": "lanes", "queue": "$HOME/codelab_lanes"}
+  },
+  "paths": {
+    "zakaria_work": "$HOME/zakaria_work",
+    "m158_codelab_results": "/path/to/codelab_results_with_the_158M_runs",
+    "m158_student_runs": "/path/to/folder_with_s25_run_folders",
+    "meanabl45_root": "/path/to/meanabl45_pkg",
+    "analysis_code": "/path/to/meanabl45_pkg/runs/analysis/code",
+    "analysis_qwen": "/path/to/meanabl45_pkg/runs/analysis/qwen",
+    "analysis_results": "/path/to/meanabl45_pkg/runs/analysis",
+    "analysis_e4": "/path/to/meanabl45_pkg/runs/analysis/E4_fig7a"
+  }
+}
