@@ -245,6 +245,7 @@ These experiments study why code models fail when local variables are renamed.
 | [`questions/realcode/`](tinylm/questions/realcode/) | 19M models trained on original code or on code with more varied variable names: retention of correct answers after renaming, and copy heads |
 | [`questions/names/`](tinylm/questions/names/) | Why the copy heads fail on renamed names, which name conditions matter, which weights have to change, and reference tokens in four languages |
 | [`questions/largescale/`](tinylm/questions/largescale/) | The 158M models and pretrained models |
+| [`questions/pretrained/`](tinylm/questions/pretrained/) | Continued training of pretrained models (0.5B and 3B) on renamed code: what it improves, what it costs, and which errors remain |
 
 The `names/` questions run the code of [`tinylm/originals/other_models/`](tinylm/originals/other_models/docs/README.md), which is also in `archive/release_2026/`.
 

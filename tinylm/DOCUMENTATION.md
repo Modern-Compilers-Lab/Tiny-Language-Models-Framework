@@ -118,6 +118,7 @@ The topics of the questions:
 | `questions/realcode/` | 19M models trained on real code, with and without more varied variable names |
 | `questions/names/` | Why these models fail on renamed variables, which names matter, which weights have to change, standard benchmarks |
 | `questions/largescale/` | 158M models and pretrained models |
+| `questions/pretrained/` | Continued training of pretrained models (0.5B and 3B) on renamed code: benefit, cost, kinds of errors |
 
 The library:
 
