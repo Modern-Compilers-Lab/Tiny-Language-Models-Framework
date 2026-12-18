@@ -27,32 +27,10 @@ def normalize_repo(repo):
     return "/".join(repo.split("/")[:2])
 
 
-def screen(row):
-    """The file hash and the hashes of its functions; the costly part of preparation."""
-    code = row[0]
-    h = code_hash(code)
-    try:
-        fn_hashes = {
-            code_hash(ast.get_source_segment(code, n) or "")
-            for n in ast.walk(ast.parse(code))
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
-    except (SyntaxError, ValueError, MemoryError, RecursionError):
-        fn_hashes = set()
-    return (*row, h, fn_hashes)
-
-
-def _quiet():
-    import warnings
-
-    # Old files with invalid escapes would print one warning per parse.
-    warnings.simplefilter("ignore", SyntaxWarning)
-
-
 def canonical_code(code):
     try:
         return ast.dump(ast.parse(code), include_attributes=False)
-    except (SyntaxError, ValueError, MemoryError, RecursionError):
+    except (SyntaxError, ValueError, RecursionError):
         return re.sub(r"\s+", "", code)
 
 
@@ -151,7 +129,6 @@ def prepare(
     reference_cache=None,
     max_files=None,
     revision="main",
-    workers=1,
 ):
     run = Path(run)
     dest = run / "data" / f"{name}.jsonl"
@@ -161,9 +138,6 @@ def prepare(
     full = n_docs == 0
     if name not in REPOSITORIES:
         raise ValueError(f"Unknown dataset: {name}")
-    if workers < 1:
-        raise ValueError("workers must be positive")
-    _quiet()
     if scale not in ("small", "full"):
         raise ValueError("scale must be small or full")
     if cache is not None and max_files is not None:
@@ -210,7 +184,6 @@ def prepare(
         duplicate=0,
         too_short=0,
         too_long=0,
-        bad_unicode=0,
         heldout_repos=len(repos),
         sampling="all eligible rows" if full else "first eligible in source order",
         full=full
@@ -248,7 +221,7 @@ def prepare(
         seen.add(h)
         return True
 
-    def candidates():
+    def rows():
         for code, repo, path in source_rows(name, cache, scale):
             stats["scanned"] += 1
             repo = normalize_repo(repo)
@@ -264,33 +237,16 @@ def prepare(
             if len(code) > 200000:
                 stats["too_long"] += 1
                 continue
-            try:
-                # JSON escapes can decode to lone surrogates, which UTF-8 cannot store.
-                (code + repo + path).encode("utf-8")
-            except UnicodeEncodeError:
-                stats["bad_unicode"] += 1
-                continue
-            yield code, repo, path
-
-    def rows():
-        pool = None
-        if workers > 1:
-            import multiprocessing
-
-            pool = multiprocessing.get_context("spawn").Pool(workers, _quiet)
-            # imap keeps the source order, so the output does not depend on workers.
-            screened = pool.imap(screen, candidates(), chunksize=64)
-        else:
-            screened = map(screen, candidates())
-        try:
-            yield from kept(screened)
-        finally:
-            if pool is not None:
-                pool.terminate()
-
-    def kept(screened):
-        for code, repo, path, h, fn_hashes in screened:
+            h = code_hash(code)
             # Function hashes protect copied functions even when repository spelling differs.
+            try:
+                fn_hashes = {
+                    code_hash(ast.get_source_segment(code, n) or "")
+                    for n in ast.walk(ast.parse(code))
+                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                }
+            except (SyntaxError, ValueError, RecursionError):
+                fn_hashes = set()
             if h in hashes or fn_hashes & hashes:
                 stats["excluded_exact_function"] += 1
                 continue

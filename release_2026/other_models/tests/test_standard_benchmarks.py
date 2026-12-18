@@ -655,17 +655,3 @@ def test_benchmark_cli_scores_all_by_default(
     assert result["evaluated_examples"] == count
     assert result["subset"] == (count < 140)
     assert result["finetuned"] == tuned
-
-
-def test_manytypes_functions_with_the_same_name_get_distinct_ids():
-    from other_models.benchmark_suite.data import manytypes_slots
-
-    def overload(kind):
-        return dict(name="_", q_name="Foo._", params={"arg": kind}, ret_type="", variables={})
-
-    project = {"a/b": {"src_files": {"f.py": dict(
-        set="test", untyped_seq="def _", variables={}, classes=[],
-        funcs=[overload("int"), overload("str"), overload("list")])}}}
-    rows = list(manytypes_slots(project))
-    assert [r["gold"] for r in rows] == ["int", "str", "list"]
-    assert [r["id"] for r in rows] == [f"a/b:f.py:Foo._:Parameter:arg{s}" for s in ("", "#2", "#3")]

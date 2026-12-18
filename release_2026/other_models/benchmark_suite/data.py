@@ -4,7 +4,6 @@ import io
 import itertools
 import json
 import sqlite3
-import sys
 import tarfile
 import tempfile
 import uuid
@@ -99,15 +98,12 @@ class _Raw(io.RawIOBase):
         return len(data)
 
 
-def recover_cloze(rows, budget, source=None, choices=None):
+def recover_cloze(rows, budget, source=None):
     """Labels are withheld upstream; match exact tokens against CSN heldout splits.
 
-    Unrecovered rows cause an error; never silently select easy rows. Matches outside
-    choices are ignored, since ClozeTest only masks candidate words. If two matches
-    remain, the first (test, then validation) is kept and the item is reported.
+    Unrecovered and ambiguous rows cause an error; never silently select easy rows.
     """
-    allowed = set(choices) if choices is not None else None
-    pending, found, ambiguous = {}, {}, {}
+    pending, found = {}, {}
     for r in rows:
         t = r["pl_tokens"]
         if t.count("<mask>") != 1:
@@ -126,17 +122,9 @@ def recover_cloze(rows, budget, source=None, choices=None):
             t = r["func_code_tokens"]
             for key_id, m, key in pending.get(len(t), []):
                 if key == (len(t), tuple(t[:m]), tuple(t[m + 1 :])):
-                    if allowed is not None and t[m] not in allowed:
-                        continue
-                    if key_id not in found:
-                        found[key_id] = t[m]
-                    elif found[key_id] != t[m]:
-                        ambiguous.setdefault(key_id, {found[key_id]}).add(t[m])
-    for key_id, golds in ambiguous.items():
-        print(
-            f"cloze {key_id}: CodeSearchNet allows {sorted(golds)}; kept {found[key_id]!r}",
-            file=sys.stderr,
-        )
+                    if key_id in found and found[key_id] != t[m]:
+                        raise ValueError(f"ambiguous cloze gold: {key_id}")
+                    found[key_id] = t[m]
     missing = {r["id"] for r in rows} - found.keys()
     if missing:
         raise ValueError(
@@ -197,7 +185,7 @@ def cloze_rows(name, budget, limit, source=None):
         choices = ["max", "min"]
     # The repository's evaluator/answers files contain placeholder token1, token2,
     # etc. They are format examples, not benchmark labels.
-    gold = recover_cloze(rows, budget, source, choices)
+    gold = recover_cloze(rows, budget, source)
     for r in rows:
         m = r["pl_tokens"].index("<mask>")
         if gold[r["id"]] not in choices:
@@ -319,14 +307,8 @@ def manytypes_slots(project):
                 for cls in node.get("classes", []):
                     yield from slots(cls, cls.get("q_name", cls["name"]))
 
-            # Functions of one file can share a qualified name (overloads, `_` of
-            # singledispatch): the second slot of a name gets "#2", the third "#3".
-            repeats = {}
             for scope, target, kind, gold in slots(file, "<module>"):
                 key = f"{repo}:{path}:{scope}:{kind}:{target}"
-                repeats[key] = repeats.get(key, 0) + 1
-                if repeats[key] > 1:
-                    key += f"#{repeats[key]}"
                 yield dict(
                     id=key,
                     code=context,

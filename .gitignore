@@ -42,11 +42,14 @@ uv.lock
 .python-version
 pyproject.toml
 
-# CodeLab: results and stored files are never committed (private, and large)
+# TinyLM: results and stored files are never committed (private, and large)
+tinylm_results/
 codelab_results/
+tinylm_store/
 codelab_store/
+tinylm/tinylm/profiles/*.json
 codelab/codelab/profiles/*.json
-!codelab/codelab/profiles/example.json
-!codelab/pyproject.toml
+!tinylm/tinylm/profiles/example.json
+!tinylm/pyproject.toml
 
 /.claude/

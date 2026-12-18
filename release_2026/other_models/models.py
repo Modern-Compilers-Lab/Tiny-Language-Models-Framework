@@ -26,9 +26,6 @@ MODEL_DEFAULTS = {
 
 TOKENIZER = "bigcode/tiny_starcoder_py"
 ALIASES = {"starcoder": "gpt_bigcode", "gpt-neox": "gpt_neox"}
-# Options of one architecture that a recipe may set next to the size presets.
-# multi_query=False gives every GPT-BigCode head its own key and value (standard attention).
-ARCH_OPTIONS = {"gpt_bigcode": {"multi_query": True}}
 
 
 def resolve_arch(arch):
@@ -56,14 +53,6 @@ def build_config(arch, vocab_size, scale="small", **overrides):
         raise ValueError(f"Unknown model scale: {scale}")
     if vocab_size < 1:
         raise ValueError("vocab_size must be positive")
-    options = dict(ARCH_OPTIONS.get(arch, {}))
-    for key in list(overrides):
-        if key in options:
-            value = overrides.pop(key)
-            if value is not None:
-                if not isinstance(value, type(options[key])):
-                    raise ValueError(f"Model option {key} must be {type(options[key]).__name__}")
-                options[key] = value
     unknown = set(overrides) - set(PRESETS[scale])
     if unknown:
         raise ValueError(f"Unknown model overrides: {sorted(unknown)}")
@@ -88,7 +77,7 @@ def build_config(arch, vocab_size, scale="small", **overrides):
             n_head=heads,
             n_inner=4 * hidden,
             n_positions=context,
-            multi_query=options["multi_query"],
+            multi_query=True,
             attn_pdrop=0.1,
             resid_pdrop=0.1,
             embd_pdrop=0.1,
@@ -160,18 +149,7 @@ def load_model(path, device="auto", dtype="float32", local_files_only=False):
         .to(device)
         .eval()
     )
-    # Published checkpoints may keep unused embedding rows after the last token of the
-    # tokenizer, and their tokenizer class may add a special token that the model never had
-    # (CodeLlama). A token of the vocabulary, or a token used for padding or as BOS or EOS,
-    # without a row is the real mismatch.
-    rows = model.get_input_embeddings().num_embeddings
-    beyond = [i for i in tokenizer.get_added_vocab().values() if i >= rows]
-    used = (tokenizer.pad_token_id, tokenizer.bos_token_id, tokenizer.eos_token_id)
-    if (
-        model.config.vocab_size != rows
-        or len(tokenizer) - len(beyond) > rows
-        or any(i is not None and i >= rows for i in used)
-    ):
+    if len(tokenizer) != model.get_input_embeddings().num_embeddings:
         raise ValueError("Checkpoint/tokenizer vocabulary mismatch")
     return model, tokenizer
 
@@ -242,64 +220,10 @@ class HFModel:
                 out.extend(((lp * mask).sum(1) / n).cpu().tolist())
         return out
 
-    def continuation_scores(self, prefix, choices, chunk=256, cached_tokens=65536):
-        """Log-probability of each choice after `prefix`.
-
-        The prefix is read once and its cache is reused for every choice, so a question with
-        hundreds of candidates costs a few passes. `_continuation_scores_direct` reads the
-        whole text again for each choice; the tests check that both agree. At most `chunk`
-        choices are scored together, fewer after a long prefix: the copies of the prefix hold
-        at most `cached_tokens` tokens, which bounds the memory.
-        """
+    def continuation_scores(self, prefix, choices):
         import torch
 
-        pre, encoded = self._encode_choices(prefix, choices)
-        groups = {}  # choices that leave the same room for the prefix share its cache
-        for i, ans in enumerate(encoded):
-            groups.setdefault(min(len(pre), self.context - len(ans)), []).append(i)
-        scores = [None] * len(encoded)
-        for room, members in groups.items():
-            ids = torch.tensor([pre[-room:]], device=self.device)
-            members = sorted(members, key=lambda i: len(encoded[i]))
-            while members:
-                # Fewer long choices than short ones: every token needs a score over the vocabulary.
-                width = len(encoded[members[min(chunk, len(members)) - 1]])
-                together = max(1, min(chunk, cached_tokens // room, 4096 // width))
-                part, members = members[:together], members[together:]
-                width = len(encoded[part[-1]])
-                answers = torch.zeros((len(part), width), dtype=torch.long)
-                used = torch.zeros((len(part), width), dtype=torch.long)
-                for row, i in enumerate(part):
-                    answers[row, : len(encoded[i])] = torch.tensor(encoded[i])
-                    used[row, : len(encoded[i])] = 1
-                answers, used = answers.to(self.device), used.to(self.device)
-                with torch.inference_mode():
-                    first = self.causal_lm(input_ids=ids, use_cache=True)
-                    logits = first.logits[:, -1:].expand(len(part), -1, -1)
-                    if width > 1:
-                        cache = first.past_key_values
-                        cache.batch_repeat_interleave(len(part))
-                        seen = torch.ones((len(part), room), dtype=torch.long)
-                        places = torch.arange(room, room + width - 1, device=self.device)
-                        rest = self.causal_lm(
-                            input_ids=answers[:, :-1],
-                            attention_mask=torch.cat(
-                                [seen.to(self.device), used[:, :-1]], 1
-                            ),
-                            position_ids=places[None].expand(len(part), -1),
-                            past_key_values=cache,
-                            use_cache=True,
-                        ).logits
-                        logits = torch.cat([logits, rest], 1)
-                    lp = logits.float().log_softmax(-1)
-                    lp = lp.gather(-1, answers[..., None]).squeeze(-1)
-                    totals = (lp * used).sum(1).tolist()
-                for i, total in zip(part, totals):
-                    scores[i] = total
-        return scores
-
-    def _encode_choices(self, prefix, choices):
-        """Token ids of the prefix and of every choice."""
+        scores = []
         tok = self.tokenizer
         # Move trailing prompt whitespace into answer encoding (canonical code BPE boundary).
         context = prefix.rstrip()
@@ -307,28 +231,17 @@ class HFModel:
         pre = tok.encode(context, add_special_tokens=False) or [
             tok.bos_token_id or tok.eos_token_id
         ]
-        known = self.__dict__.setdefault("_choice_ids", {})
-        encoded = []
-        for choice in choices:
-            text = boundary_space + choice
-            if text not in known:
-                known[text] = tok.encode(text, add_special_tokens=False)
-            encoded.append(known[text])
-        if any(not ans or len(ans) >= self.context for ans in encoded):
-            raise ValueError("invalid answer length")
-        return pre, encoded
-
-    def _continuation_scores_direct(self, prefix, choices):
-        import torch
-
-        scores = []
-        tok = self.tokenizer
-        pre, encoded = self._encode_choices(prefix, choices)
+        encoded = [
+            tok.encode(boundary_space + choice, add_special_tokens=False)
+            for choice in choices
+        ]
         for start in range(0, len(encoded), self.batch):
             group = encoded[start : start + self.batch]
             seqs = []
             bounds = []
             for ans in group:
+                if not ans or len(ans) >= self.context:
+                    raise ValueError("invalid answer length")
                 ctx = pre[-(self.context - len(ans)) :]
                 seqs.append(ctx + ans)
                 bounds.append(len(ctx))

@@ -3,22 +3,6 @@ import json
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-# OTHER_MODELS_PATHS points to another copy, for example one per cluster.
-PATHS = Path(os.environ.get("OTHER_MODELS_PATHS") or ROOT / "paths.json")
-
-
-def output_path(kind):
-    """Default folder of one kind of output, from paths.json.
-
-    Relative paths start at other_models/; ~ and environment variables are expanded.
-    """
-    paths = json.loads(PATHS.read_text(encoding="utf-8"))
-    if kind not in paths:
-        raise KeyError(f"{PATHS} has no entry for {kind!r}")
-    path = Path(os.path.expandvars(paths[kind])).expanduser()
-    return path if path.is_absolute() else ROOT / path
-
 
 def setup_run(path, config):
     """Keep benchmark outputs local and preserve the recorded run recipe."""
