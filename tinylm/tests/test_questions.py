@@ -16,7 +16,7 @@ SECTIONS = ("Question", "Hypothesis", "How the experiment works", "How the resul
 @pytest.fixture(scope="module")
 def empty_machine(tmp_path_factory):
     folder = tmp_path_factory.mktemp("machine")
-    environment = {k: v for k, v in os.environ.items() if not k.startswith("TINYLM_")}
+    environment = {k: v for k, v in os.environ.items() if not k.startswith(("TINYLM_", "CODELAB_"))}
     return dict(environment, TINYLM_RESULTS=str(folder / "results"), TINYLM_STORE=str(folder / "store"),
                 CUDA_VISIBLE_DEVICES="", PYTHONPATH=os.pathsep.join([str(ROOT), os.environ.get("PYTHONPATH", "")]))
 

@@ -18,6 +18,13 @@ This version replaces the separate sets of scripts of the earlier releases with 
 
 ## In short
 
+**TinyLM is a framework for experiments on decoder-only transformer language models**, the architecture of GPT, Llama and StarCoder. It covers the whole experiment: generate or download the data, train a model or load a pretrained one, evaluate it, look inside it, and summarize the results in tables and figures. The models go from tiny ones, trained in a few hours on one GPU, to pretrained models with billions of parameters.
+
+It has two main parts:
+
+- **The library** (`tinylm/tinylm/`) has the common pieces: `data` (programs, real code, variable renaming), `models`, `train`, `evaluate` and `interp` (interpretability). It also runs the experiments, on your machine or on a cluster, and stores their results.
+- **The questions** (`tinylm/questions/`) are the experiments. Each one studies one research question, and uses the library, so its code is short.
+
 **One question, one folder.** Each research question is a folder `tinylm/questions/<topic>/<name>/` with two files:
 
 | File | Contents |
@@ -47,7 +54,7 @@ The existing questions are listed in [`tinylm/questions/`](tinylm/questions/), a
 ### 1. Get the code
 
 ```bash
-git clone -b TinyLM https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework.git
+git clone https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework.git
 cd Tiny-Language-Models-Framework
 ```
 
@@ -190,7 +197,7 @@ The main measure is **exact-match accuracy over the full trace**: every step, va
 | [`questions/tracing/`](tinylm/questions/tracing/) | Robustness to distribution shifts: changes in program structure, with model and tokenizer comparisons (research question 1 of the 2026 release) |
 | [`questions/renaming/`](tinylm/questions/renaming/) | Robustness to variable renaming: training sets with different name diversity, and the attention heads that copy names (research question 2) |
 
-The original TinyTracer scripts are still available. [`release_2026/dry_framework/`](release_2026/dry_framework/README.md) is the baseline: it has [data generation](release_2026/dry_framework/data_generation/), [training](release_2026/dry_framework/training/optimus_train.py) and [evaluation](release_2026/dry_framework/evaluation/eval.py), and its guide gives the order of execution.
+The original TinyTracer scripts are still available. [`archive/release_2026/dry_framework/`](archive/release_2026/dry_framework/README.md) is the baseline: it has [data generation](archive/release_2026/dry_framework/data_generation/), [training](archive/release_2026/dry_framework/training/optimus_train.py) and [evaluation](archive/release_2026/dry_framework/evaluation/eval.py), and its guide gives the order of execution. To read the whole pipeline in a few short scripts, see the [code tracing demo](tinylm/demos/code_tracing/README.md).
 
 ## Other Models
 
@@ -239,7 +246,7 @@ These experiments study why code models fail when local variables are renamed.
 | [`questions/names/`](tinylm/questions/names/) | Why the copy heads fail on renamed names, which name conditions matter, which weights have to change, and reference tokens in four languages |
 | [`questions/largescale/`](tinylm/questions/largescale/) | The 158M models and pretrained models |
 
-The `names/` questions run the code of [`tinylm/originals/other_models/`](tinylm/originals/other_models/docs/README.md), which is also in `release_2026/`.
+The `names/` questions run the code of [`tinylm/originals/other_models/`](tinylm/originals/other_models/docs/README.md), which is also in `archive/release_2026/`.
 
 ## Interpretability
 
@@ -259,12 +266,12 @@ Ready-made analyses are in `tinylm.interp.methods`: copy scores, head ablations 
 
 | Earlier code | In TinyLM |
 | --- | --- |
-| [`release_2026/dry_framework/`](release_2026/dry_framework/README.md) | `tinylm.data.tinypy`, `tinylm.train`, `tinylm.evaluate` |
-| [`release_2026/research_question_1/`](release_2026/research_question_1/README.md) | [`questions/tracing/`](tinylm/questions/tracing/) |
-| [`release_2026/research_question_2/`](release_2026/research_question_2/README.md) | [`questions/renaming/`](tinylm/questions/renaming/) |
-| [`release_2026/other_models/`](release_2026/other_models/docs/README.md) | [`questions/names/`](tinylm/questions/names/): [`tinylm/new_experiments.txt`](tinylm/new_experiments.txt) gives the place of each experiment |
+| [`archive/release_2026/dry_framework/`](archive/release_2026/dry_framework/README.md) | `tinylm.data.tinypy`, `tinylm.train`, `tinylm.evaluate` |
+| [`archive/release_2026/research_question_1/`](archive/release_2026/research_question_1/README.md) | [`questions/tracing/`](tinylm/questions/tracing/) |
+| [`archive/release_2026/research_question_2/`](archive/release_2026/research_question_2/README.md) | [`questions/renaming/`](tinylm/questions/renaming/) |
+| [`archive/release_2026/other_models/`](archive/release_2026/other_models/docs/README.md) | [`questions/names/`](tinylm/questions/names/): [`tinylm/new_experiments.txt`](tinylm/new_experiments.txt) gives the place of each experiment |
 
-The earlier code is still in the repository, and its own guides still apply.
+The earlier code is in [`archive/`](archive/README.md). Its own guides still apply; run their commands from that folder.
 
 ## Repository layout
 
@@ -277,9 +284,8 @@ The earlier code is still in the repository, and its own guides still apply.
 | [`tinylm/originals/`](tinylm/originals/README.md) | The original scripts that TinyLM runs to reproduce earlier results |
 | `tinylm/tests/` | The tests |
 | `tinylm/papers/` | The numbers printed in our papers, for `tinylm audit` |
-| [`release_2026/`](release_2026/README.md) | The previous release: TinyTracer baseline, research questions 1 and 2, and Other Models |
-| [`release_2025/`](release_2025/) | Earlier research projects and their shared datasets |
-| [`code_tracing_demo/`](code_tracing_demo/) | Earlier code tracing demonstration pipeline |
+| [`tinylm/demos/code_tracing/`](tinylm/demos/code_tracing/README.md) | The whole TinyTracer pipeline in a few short scripts, for learning |
+| [`archive/`](archive/README.md) | The earlier versions: the 2026 and 2025 releases |
 
 Generated datasets, checkpoints, and evaluation outputs are created by the workflows and are not included in the repository.
 
@@ -295,7 +301,7 @@ For any questions, please refer to the documentation or open an issue. The maint
 
 ## License
 
-The earlier code of this repository (`release_2025/`, `release_2026/`, `code_tracing_demo/`) is licensed under the MIT License. See the [LICENSE](https://opensource.org/license/mit) website for details. No license has been chosen yet for `tinylm/`.
+Everything in this repository is under the [MIT License](LICENSE).
 
 # Acknowledgements
 

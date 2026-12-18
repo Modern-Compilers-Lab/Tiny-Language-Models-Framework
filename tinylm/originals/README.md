@@ -12,7 +12,7 @@ library (`tinylm/tinylm/`) instead.
 | `research_question_2/` | Generators, trainer and evaluation of the tests on variable renaming | `questions/renaming/`, `questions/tracing/` |
 
 `other_models/`, `research_question_1/` and `research_question_2/` are copies of the folders with the same names in
-`release_2026/`, so that TinyLM does not depend on anything outside `tinylm/`. Only the files that TinyLM runs are copied
+`archive/release_2026/`, so that TinyLM does not depend on anything outside `tinylm/`. Only the files that TinyLM runs are copied
 for the two research questions. Paths were edited where a script named its own location. The packages that all this code needs
 are installed with TinyLM: `pip install -e "tinylm[all]"`.
 

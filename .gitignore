@@ -25,17 +25,17 @@ temp_shards/
 checkpoints/
 checkpoints[0-9]*/
 
-# Regenerable dataset outputs under release_2026 (scoped to avoid the tracked
+# Regenerable dataset outputs under archive/release_2026 (scoped to avoid the tracked
 # data_generation/ and data_preparation_*.py collisions elsewhere)
-release_2026/**/data/
-release_2026/**/data_*_p/
-release_2026/**/20m/
-release_2026/**/20mSP/
-release_2026/**/20mBPE/
-release_2026/**/300m/
+archive/release_2026/**/data/
+archive/release_2026/**/data_*_p/
+archive/release_2026/**/20m/
+archive/release_2026/**/20mSP/
+archive/release_2026/**/20mBPE/
+archive/release_2026/**/300m/
 
 # Structure is documented, not archived
-# release_2026/release_2026.rar
+# archive/release_2026/release_2026.rar
 
 #UV files
 uv.lock
@@ -53,3 +53,8 @@ codelab/codelab/profiles/*.json
 !tinylm/pyproject.toml
 
 /.claude/
+
+# Outputs of the code tracing demo
+tinylm/demos/code_tracing/1_data_generation/data/*
+!tinylm/demos/code_tracing/1_data_generation/data/.gitkeep
+tinylm/demos/code_tracing/**/*.log

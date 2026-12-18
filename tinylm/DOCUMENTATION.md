@@ -61,7 +61,7 @@ You need Python 3.10 or later. A GPU is needed for real training and for most re
 trial runs.
 
 ```bash
-git clone -b TinyLM https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework.git TinyLM
+git clone https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework.git TinyLM
 cd TinyLM
 python -m venv ~/tinylm_env && source ~/tinylm_env/bin/activate      # or a conda environment
 pip install -e "tinylm[all]"
@@ -103,6 +103,7 @@ instead of the first two lines.
 | `questions/<topic>/<name>/` | The research questions. This is where you work most of the time |
 | `tinylm/` | The library that the questions use |
 | `originals/` | The original scripts behind some published results. TinyLM runs them without changing them ([section 16](#16-original-scripts)) |
+| `demos/code_tracing/` | The tiny-model pipeline in a few short scripts that do not use the library, for learning ([guide](demos/code_tracing/README.md)) |
 | `papers/` | The numbers printed in our papers, to compare with your results ([section 18](#18-comparing-results-with-a-paper)) |
 | `tests/` | The tests |
 | `new_experiments.txt` | Where each experiment of `originals/other_models` is in TinyLM |
@@ -839,11 +840,11 @@ automatically. The tests of `originals/other_models` are separate: `python -m py
 
 ## 20. Contributing
 
-1. Make a branch from `TinyLM`: `git checkout -b my-question`.
+1. Make a branch from `main`: `git checkout -b my-question`.
 2. Make your change. Keep it to one subject.
 3. Check it: `--smoke --all` and `--smoke --summarize` for a question, and `python -m pytest tests`.
 4. Update the README of every question whose description or results change.
-5. Commit, push your branch, and open a pull request to `TinyLM`.
+5. Commit, push your branch, and open a pull request to `main`.
 
 Some rules keep the results trustworthy:
 
@@ -853,6 +854,7 @@ Some rules keep the results trustworthy:
 - **Report what failed and what was not run**, with the number of seeds.
 - **Do not edit a script of `originals/` to change an experiment.** Write a new question.
 - **When you change the library**, add a test, and describe the function at its beginning, with an example.
+- **The license is MIT.** Contribute only code that can be under it.
 - **Keep TinyLM self-contained.** Nothing in `tinylm/` may use a file outside it. A test checks it. New packages go to `pyproject.toml`.
 - **Update this guide** when you add an option, a command or a way to extend the framework.
 

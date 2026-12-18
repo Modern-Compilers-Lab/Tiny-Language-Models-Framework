@@ -12,7 +12,7 @@ How to read it
   Your original branch:
   https://github.com/Modern-Compilers-Lab/Tiny-Language-Models-Framework/tree/2027_xai_mechanistic_results/release_2026/other_models
 - TinyLM does not re-implement these experiments: it runs your code. TinyLM keeps its own copy of it, in
-  tinylm/originals/other_models (the same files as your release_2026/other_models), and calls it through
+  tinylm/originals/other_models (the same files as archive/release_2026/other_models), and calls it through
   tinylm/questions/names/runner.py. In that copy, some comments, help
   texts and path settings were edited (for example, the hpc scripts now require WORK and
   CONDA_ACTIVATE to be set).
