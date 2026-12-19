@@ -22,9 +22,9 @@ the model follows the name over the structure; at the second token, matching wor
 
 - Models: baseline lr 3e-4 StarCoder seeds 2 and 3, halfvar seeds 2 and 3, Llama plain and
   halfvar, StarCoder MHA and width 320 (names/models_19m).
-- Inputs: corpus and lexicon of the baseline (his 6_model_experiments uses them for every model:
+- Inputs: corpus and lexicon of the baseline (their 6_model_experiments uses them for every model:
   same functions, same tokenizer); `paper.json` budgets.
-- Analyses, his `run.py experiment mechanistic --experiments <module>` (6_model_experiments tasks
+- Analyses, their `run.py experiment mechanistic --experiments <module>` (6_model_experiments tasks
   0, 6-10):
   - `pointer`: per half-B item and candidate variable, every head's attention, its direct logit,
     and the logit with every variable hidden; then the attention of the `--ks` top heads edited
@@ -129,5 +129,5 @@ less often, but when it fails the variable choice is still close to chance (.217
 
 ## Notes
 
-- 2026-12-11: native port pending; his code runs unchanged. In his 6_model_experiments the
+- 2026-12-11: native port pending; their code runs unchanged. In their 6_model_experiments the
   analysis outputs sit under `<experiments>/<model>/<entry>`; here each cell is its own run folder.

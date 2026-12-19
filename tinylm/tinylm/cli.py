@@ -63,6 +63,12 @@ def _latest_status(question):
     return status
 
 
+def _has_results(question, smoke):
+    """True if at least one cell is finished: a real one, or with `smoke` a --smoke one."""
+    labels = [config.get("label") or "" for _, config in runs.list_runs(question)]
+    return any(not label.startswith("summary") and (label == "smoke") == smoke for label in labels)
+
+
 def _execute(function, experiment_file, cell, label=None):
     run = runs.start(experiment_file, cell, label=label)
     try:
@@ -78,7 +84,7 @@ def _execute(function, experiment_file, cell, label=None):
     print(f"[tinylm] finished: {run.folder}")
 
 
-def cli(run, grid=None, summarize=None, resources=None, renamed=None):
+def cli(run, grid=None, summarize=None, resources=None, renamed=None, reads=()):
     """Run an experiment from the command line.
 
     run        function(**cell) doing one cell of the experiment
@@ -87,6 +93,7 @@ def cli(run, grid=None, summarize=None, resources=None, renamed=None):
     resources  what one cell needs on a cluster, e.g. dict(gpus=1, hours=12, cpus=8, memory="64G")
     renamed    settings that had another name, {old name: new name}: runs made under the old name
                still count as done and are still read, and the old option is still accepted
+    reads      other questions whose cells summarize() reads, when this one has none of its own
     """
     grid = dict(grid or {})
     runs.RENAMED = dict(renamed or {})
@@ -119,17 +126,28 @@ def cli(run, grid=None, summarize=None, resources=None, renamed=None):
         store.FRESH = True
 
     given = {k: _parse_value(getattr(args, k), grid[k]) for k in grid if getattr(args, k) is not None}
+    for key, value in given.items():        # allowed (a new seed, another model), but often a typing error
+        if value not in grid[key]:
+            print(f"[tinylm] note: --{key} {value} is not one of this experiment's values: "
+                  f"{', '.join(str(v) for v in grid[key])}", file=sys.stderr)
     status = _latest_status(question)
 
     if args.status:
+        count = {}
         for cell in _cells(grid, given):
             state, folder = status.get(json.dumps(cell, sort_keys=True), ("not run", ""))
+            count[state] = count.get(state, 0) + 1
             print(f"{state:9s} {json.dumps(cell)} {folder}")
+        print("[tinylm] " + ", ".join(f"{n} {state}" for state, n in sorted(count.items())))
         return
 
     if args.summarize:
         if summarize is None:
             sys.exit("This experiment has no summarize() function.")
+        if not any(_has_results(q, args.smoke) for q in (question, *reads)):
+            print(f"[tinylm] skipped: no cell of {', '.join(reads) or question} is finished yet"
+                  f"{' with --smoke' if args.smoke else ''}, so there is nothing to summarize. Run the cells first.")
+            sys.exit(SKIPPED)
         if not args.dry_run:
             _execute(lambda: summarize(), experiment_file, {}, label="summary-smoke" if args.smoke else "summary")
         return

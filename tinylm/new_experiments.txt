@@ -47,6 +47,7 @@ hpc/9_adapt.sbatch, hpc/10_multilang_data.sbatch                names/reference_
 hpc/11_crosslang.sbatch, RVR/crosslang.py                       names/reference_tokens    --experiment crosslang
 hpc/12_gate.sbatch, RVR/gate.py                                 names/reference_tokens    --experiment gate
 hpc/8_slots_data.sbatch          (slots, slotsall)              names/models_19m          --job data-slots, data-slotsall
+  the two models trained on these sets, read by crosslang.py    names/reference_tokens    --adapter trained-slots, trained-slotsall
 hpc/1_data, 2_train, 3_inputs, 5_train_variant                  names/models_19m          --job ...
 RVR/exp_fig7a_copy_score.py                                     names/paper_suite         --experiment fig7a
 RVR/exp_zero_ablation.py                                        names/paper_suite         --experiment zero

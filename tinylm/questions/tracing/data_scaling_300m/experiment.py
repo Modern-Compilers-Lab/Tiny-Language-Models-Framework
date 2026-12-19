@@ -21,7 +21,7 @@ import tinylm_tracers as tl  # noqa: E402
 
 LANGUAGES = ["alpha", "beta"]
 SOURCES = ["logs", "stored", "retrain"]
-# logs: Ibrahim's eval logs (Q1/evaluation/exp2_*); stored: his exp2 checkpoints; retrain: TinyLM
+# logs: Ibrahim's eval logs (Q1/evaluation/exp2_*); stored: their exp2 checkpoints; retrain: TinyLM
 N_PROGRAMS, SNAPSHOTS = 300_000_000, 30
 CHECKPOINTS = "experiment_reboot/exp2_{language}/checkpoints1"     # under ibrahim_checkpoints (checked on the original machine)
 # test files under ibrahim_datasets: tl.stored_test_file(language, set, "300m") (checked on the original machine)
@@ -34,8 +34,7 @@ def run(language, source):
         return read_logs(language)
     if source == "stored":
         if profile.smoke():
-            print("smoke: the stored path needs Ibrahim's checkpoints; skipped")
-            return
+            raise profile.MissingAsset("smoke: the stored path needs Ibrahim's checkpoints")
         sets = {k: tinypy.read_trace_file(profile.path("ibrahim_datasets") / tl.stored_test_file(language, k, "300m"))
                 for k in tl.TEST_SETS}
         checkpoints = map(tl.load_checkpoint, tl.stored_checkpoints(
@@ -46,7 +45,7 @@ def run(language, source):
         n = 4 if profile.smoke() else 2 * tl.TEST_SIZE
         ood = ["UV"] if profile.smoke() else tl.OOD_SETS          # smoke: 2 sets x 2 snapshots
         sets = {"ID": tinypy.read_trace_file(folder / "test.txt")[:n],
-                **tl.ood_test_sets(language, n, regenerated=False, keys=ood)}   # every snapshot: his files only
+                **tl.ood_test_sets(language, n, regenerated=False, keys=ood)}   # every snapshot: their files only
         checkpoints = map(tl.load_snapshot, tl.snapshots(folder))
     for i, model in enumerate(checkpoints, start=1):
         for row in tl.score_sets(model, sets, language, source=source, checkpoint=i,
@@ -57,8 +56,7 @@ def run(language, source):
 def read_logs(language):
     root = profile.path("ibrahim_logs") / LOGS
     if not root.exists():
-        print(f"ibrahim_logs not available here ({root}); run on the original machine")
-        return
+        raise profile.MissingAsset(f"ibrahim_logs not available here ({root}); run on the original machine")
     # eval_jobs1_checkpoint_<fraction>.pth_<set>: checkpoint = round(fraction x 30), numbered 1..30
     # as the stored and retrain cells; test = paper key (tl.LOG_TESTS)
     rows = [tl.log_row(log, SNAPSHOTS, language=language, source="logs")

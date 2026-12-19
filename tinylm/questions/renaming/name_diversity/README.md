@@ -26,8 +26,8 @@ for 4-letter names the claim may not hold.
 - D_L = (distinct names of length L) / 26^L, lowercase letters only (`tinypy.measured_diversity`).
 - TinyPy: each training set of the TinyLM sweep is regenerated with Ibrahim's RQ2 generator
   (`tinylm.data.tinypy.legacy.generate_rq`, 24M programs, seed 454647, rarity = q) and
-  measured; `rq_saturation_report` gives the numbers his script prints at the end of a run
-  ("unique apparent strings of length 5", saturation). His own `stats.txt` (asset
+  measured; `rq_saturation_report` gives the numbers their script prints at the end of a run
+  ("unique apparent strings of length 5", saturation). Their own `stats.txt` (asset
   `ibrahim_datasets`, `data_{q}_p/stats.txt`) is copied next to the results when reachable.
 - CodeSearchNet: the Python train split of the original release (asset `codesearchnet`, layout
   `python/final/jsonl/train/*.jsonl.gz`, field `code`); names = every `ast.Name` and function
@@ -103,7 +103,7 @@ investigated.
 
 - 17 December 2026: the ICLR paper now says "5 characters or more" (paper repo 534ad1c), which these numbers confirm.
 - Requested vs measured: Ibrahim's comment (`tiny_scale/data/tinypy_code_tracing_generator_parallel.py:24-34`)
-  says the 80% run "gave 70%" when checked by hand; which length he counted is not stated (his
+  says the 80% run "gave 70%" when checked by hand; which length they counted is not stated (their
   analysis block counts 5-letter names).
 - Smoke runs use TinyLM's native generator with q >= 1%: at q = 0.1% the native coverage has
   fewer than one 2-letter name (Ibrahim's generator rounds up to one).

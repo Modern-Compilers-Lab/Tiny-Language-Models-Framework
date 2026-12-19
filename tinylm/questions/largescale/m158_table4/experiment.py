@@ -67,9 +67,7 @@ def summarize():
     which = "smoke" if profile.smoke() else "latest"
     stored_dir = profile.path("analysis_results") / "table4_items"
     rows = []
-    for folder in results.run_folders():
-        if folder.name.endswith("_smoke") != profile.smoke():
-            continue
+    for folder in results.cell_folders(smoke=profile.smoke()):
         for npz in sorted(folder.glob("s13*_*.npz")):
             tag = npz.stem
             ref = np.load(stored_dir / f"{tag}.npz", allow_pickle=True)
@@ -118,9 +116,7 @@ def item_bootstrap():
     mirror = results.folder() / "rb_mirror"
     (mirror / "table4_items").mkdir(parents=True, exist_ok=True)
     (mirror / "qwen").mkdir(exist_ok=True)
-    for folder in results.run_folders():
-        if folder.name.endswith(("_smoke", "_summary")):
-            continue
+    for folder in results.cell_folders():
         for f in folder.glob("s13*_*"):
             if f.suffix in (".json", ".npz") and f.name != "config.json":
                 link = mirror / "table4_items" / f.name

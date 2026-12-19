@@ -24,6 +24,10 @@ those of the original checkpoints.
 
 ## How to run it
 
+**What a fresh clone cannot run.** The stored evaluation set and the original scoring scripts are not published, so without them the cells are
+skipped and the numbers below cannot be recomputed. To run the same measurements on your own models, use
+`names/paper_suite`: its code is in this repository and `names/models_19m` builds its evaluation set and its models.
+
     python questions/realcode/train_19m/experiment.py --all --on cluster     # first
     python questions/realcode/retention_19m_retrained/experiment.py --all --on cluster
     python questions/realcode/retention_19m_retrained/experiment.py --summarize

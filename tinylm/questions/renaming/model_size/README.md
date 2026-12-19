@@ -1,6 +1,6 @@
 # Does a larger model need fewer names?
 
-Status: reproduced from the stored runs; re-scoring of the stored checkpoints in progress.
+Status: done (19 Dec 2026): all 36 cells, from the stored outputs and by scoring the stored checkpoints again. The models were not trained again.
 
 ## Question
 
@@ -36,6 +36,11 @@ Runs 1 / 2 / 3 (stored runs, 17 Dec 2026):
 |---|---|---|---|
 | 0.1% | .804 / .800 / .832 | .846 / .797 / .912 | .915 / .876 / .926 |
 | 10% | .990 / .996 / .992 | .999 / .999 / .999 | .999 / .999 / .999 |
+
+**Answer: confirmed.** At 0.1% coverage, going from 5.6M to 84M parameters raises the mean from .812 to .906. Going from
+0.1% to 10% coverage raises the 5.6M model from .812 to .992. More names help more than a model fifteen times larger.
+
+**Reproduction.** Scoring the 18 checkpoints again gives the stored values within .002.
 
 ## Notes
 

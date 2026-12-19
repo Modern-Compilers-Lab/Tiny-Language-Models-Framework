@@ -65,6 +65,10 @@ seed statistics; `retention_19m`, `d5_controls_19m` and `copy_heads_19m` share i
 
 ## How to run it
 
+**What a fresh clone cannot run.** The stored evaluation set, the stored models and the original scoring scripts are not published, so without them the cells are
+skipped and the numbers below cannot be recomputed. To run the same measurements on your own models, use
+`names/paper_suite`: its code is in this repository and `names/models_19m` builds its evaluation set and its models.
+
 On the cluster (A100), with a profile naming `starcoder19m_runs`, `starcoder19m_eval_corpus` and
 `starcoder19m_code` (and `starcoder19m_paper_results` for the R0 check):
 

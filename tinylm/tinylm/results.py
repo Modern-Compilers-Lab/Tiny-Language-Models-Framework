@@ -169,3 +169,13 @@ def run_folders(question=None, include_failed=False):
     question = question or _caller_question()
     status = None if include_failed else "done"
     return [folder for folder, _ in runs.list_runs(question, status=status)]
+
+
+def cell_folders(question=None, smoke=False):
+    """Paths of the finished cells of a question, oldest first: the real ones, or the --smoke ones.
+
+    Folders written by summarize are never included. The choice uses the label in config.json, not the folder's name.
+    """
+    question = question or _caller_question()
+    wanted = "smoke" if smoke else ""
+    return [folder for folder, config in runs.list_runs(question) if (config.get("label") or "") == wanted]

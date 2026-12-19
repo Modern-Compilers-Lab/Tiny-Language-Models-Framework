@@ -1,7 +1,8 @@
 # Diversity sweep (TinyLM): does name diversity remove brittleness to renaming?
 
-Status: partly done (14-17 Dec 2026): logs and stored for all 6 levels, retrain for
-0.1, 1, 10% (20% still training; 40, 80% not run); answer confirmed on logs and stored.
+Status: not complete (19 Dec 2026): logs and stored done for all 6 levels; retrain (one seed)
+done for 0.1, 1, 10 and 20%, not run for 40 and 80%; answer confirmed on logs and stored, and
+on the four retrained levels.
 Papers: TinyLM paper, Sec. "Testing the hypothesis", fig:percentages_small_scale
 (`figures/plot_grid_percentage_6.png`); inventory id TL-D3 (TL-D4 is the unused 4-panel variant).
 Compute: stored, 6 levels x 24 checkpoints x about 2,000 greedy traces, about 2
@@ -25,21 +26,21 @@ ID accuracy.
   tinypy_code_tracing_generator_parallel.py`, run unchanged via
   `tinylm.data.tinypy.legacy.generate_rq`, seed 454647) with `rarity` = q = 0.001 ... 0.8;
   24M programs; positional split test 2,048 / val 10,000 / train rest (`rq_split`; the
-  determinism filter is bypassed as in his `data_preparation_CB_parallel.py`). Test = the first
+  determinism filter is bypassed as in their `data_preparation_CB_parallel.py`). Test = the first
   1,024 programs of the test file (`simple_arch.py` reads `examples[:1024]`).
 - Renamed (RV) set, per checkpoint: the test programs that checkpoint traced correctly, every
   variable renamed with the RQ2 renamer (`names.coverage(q).reserved(seed=564)`, the LCG that
   starts at 85% of the name space, so names are unseen for q <= 85%), trace unchanged
-  (renaming preserves semantics; his `test_prep.py` re-traces and gets the same trace).
+  (renaming preserves semantics; their `test_prep.py` re-traces and gets the same trace).
 - Models: TinyTracer 21M (12L/16H/384d, ALiBi, tokenizer v1, 52 tokens), seed 1, 24 checkpoints
   (one per 1M programs).
 - Measurements: hard (exact) match of the full trace, `definition="rq2"` (simple_arch.py).
   `id_acc` = correct / 1,024. `rv_retention` = RV correct / ID correct (what the figure plots:
   the RV file holds only the correctly traced programs and simple_arch divides by its length).
   `rv_shared` = RV correct / 1,024 (what the paper text says is plotted).
-- Sources: `logs` reads the `hard-accuracy` lines of his `model-eval.log` files
+- Sources: `logs` reads the `hard-accuracy` lines of their `model-eval.log` files
   (`eval_jobs1_{checkpoint}_{task}_p_{q}/`, asset `ibrahim_logs`, what `viz.ipynb` scraped);
-  `stored` re-scores his checkpoints (asset `ibrahim_checkpoints`, folders `checkpoints1_{q}`;
+  `stored` re-scores their checkpoints (asset `ibrahim_checkpoints`, folders `checkpoints1_{q}`;
   test files from `ibrahim_datasets` `data_{q}_p/test.txt`); `retrain` regenerates and retrains
   with `tinylm.train` (recipe `TINYTRACER`).
 
@@ -73,26 +74,25 @@ Smoke test (CPU, < 1 min each): `python experiment.py --smoke --level 1 --source
 ## Results
 
 Runs: `logs` (17 Dec) and `stored` (15 Dec) for 0.1, 1, 10, 20, 40, 80%, Ibrahim's
-one seed (base_seed 1), 24 checkpoints; `retrain` (16-17 Dec, one seed) for 0.1, 1, 10%. The
-retrain at 20% was still running and 40%/80% were not run when this was written (the
-2026-12-15 40%/80% retrain folders stop after "computing models/trained-..." with no output and
-still say "running"; they are stale). Summary:
-`results/renaming/diversity_sweep_tinylm/2026-12-17_185458_summary/fig_percentages_small_scale.csv`
-(rerun on CPU on 17 Dec to include the 10% retrain). Last checkpoint (24M), 1,024 test programs:
+one seed (base_seed 1), 24 checkpoints; `retrain` (16-18 Dec, one seed) for 0.1, 1, 10, 20%;
+40% and 80% not run (the 2026-12-15 40%/80% retrain folders stop after "computing
+models/trained-..." with no output; `--status` lists them as failed; they are stale). Summary:
+`results/renaming/diversity_sweep_tinylm/2026-12-19_014959_summary/fig_percentages_small_scale.csv`
+(rerun on CPU on 19 Dec to include the 20% retrain). Last checkpoint (24M), 1,024 test programs:
 
 | level | logs ID | logs RV retention | stored ID | stored RV retention | retrain ID | retrain RV retention |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0.1 | 0.9951 | 0.0000 | 0.9961 | 0.0000 | 0.9961 | 0.0000 |
 | 1 | 0.9961 | 0.0196 | 0.9961 | 0.0294 | 0.9961 | 0.0539 |
 | 10 | 0.9971 | 0.8022 | 0.9961 | 0.7520 | 0.9971 | 0.7620 |
-| 20 | 0.9971 | 0.8501 | 0.9971 | 0.9119 | running | running |
+| 20 | 0.9971 | 0.8501 | 0.9971 | 0.9119 | 0.9922 | 0.8848 |
 | 40 | 0.9951 | 0.9843 | 0.9951 | 0.9794 | not run | not run |
 | 80 | 0.9961 | 0.9833 | 0.9961 | 0.9843 | not run | not run |
 
 Early peak of RV retention (logs / stored / retrain): 0.1%: 0.6575 at 2M / 0.6438 at 2M /
 0.3593 at 1M; 1%: 0.8627 at 3M / 0.8761 at 3M / 0.6328 at 3M.
 
-Answer: **confirmed** (logs and stored; retrain agrees for the three levels it has), by the rule
+Answer: **confirmed** (logs and stored; retrain agrees for the four levels it has), by the rule
 in "How the results answer the question": at 24M RV retention is below 10% at 0.1% and 1%
 (at most 0.0539), above 70% at 10% and 20% (at least 0.7520), within 5 points of ID at 40% and
 80% (gaps 1.1-1.6 points), and ID accuracy is at least 0.9951 everywhere. The rise-then-collapse
@@ -103,10 +103,19 @@ Reproduction:
 - `stored` vs `logs` (R0 per checkpoint): **fails** for RV. ID accuracy agrees within 0.004 at
   every checkpoint, but RV retention differs by up to 0.0643 / 0.0565 / 0.0669 / 0.0805 /
   0.0636 / 0.0301 (0.1 ... 80%), e.g. 0.7520 vs 0.8022 at 10% and 0.9119 vs 0.8501 at 20% at
-  24M. Per the rule this points to a renamer-state or subset mismatch in the RV set; not
-  resolved. The verdict does not change.
-- `retrain` vs the figure read-offs (R2, ±0.03): 0.1% (0.0000 vs 0) and all ID values pass;
-  1% (0.0539 vs 0.02) and 10% (0.7620 vs 0.80) are outside ±0.03.
+  24M. Cause (checked 19 Dec, CPU): the renamed sets are different draws of unseen names. Their
+  RV files (`semantic_preserving_edits_files_new/.../test.txt`) were written by one renamer whose
+  state ran on across the 24 checkpoints from a starting point that is not recorded: even their own
+  `test_prep.py` from a fresh `seed 564` gives 0 identical programs, and TinyLM's renamer gives
+  0 of 1,020 identical. Both draws use only unseen names (0 names that the training coverage
+  produces) of lengths 2-5. TinyLM scoring their checkpoint on their RV file (level 10, checkpoint
+  24) gives 820 / 1,021 = 0.8031 against their logged 819 / 1,021 = 0.8022, so the scoring agrees;
+  on TinyLM's own draw the same model gives 0.7520. RV retention therefore depends on which unseen
+  names are drawn by up to about 0.05-0.08, more than the binomial error of about 0.013. The
+  verdict does not change.
+- `retrain` vs the figure read-offs (R2, ±0.03): RV at 0.1% (0.0000 vs 0) and every ID value
+  (0.9922-0.9971 vs 0.995) pass; RV at 1% (0.0539 vs 0.02), 10% (0.7620 vs 0.80) and 20% (0.8848
+  vs 0.85) are outside ±0.03.
 - Paper (`papers/tinylm/numbers_tinypy.csv`, audited against `logs`): at 24M the six RV
   read-offs are MATCHING EXACTLY (0, 0.02, 0.8, 0.85, 0.98, 0.98) and the ID read-offs 0.995
   MATCHING EXACTLY (0.1%, 40%) or WITHIN TOLERANCE R2 (1, 10, 20, 80%: 0.9961-0.9971). The two
@@ -118,8 +127,9 @@ Reproduction:
   paper text says), not the retention this README assumed under "Measurements"; at 24M the two
   differ by less than 0.008. Only these two points were checked this way.
 
-Limits: one seed everywhere (Ibrahim's models and our retrains); retrain missing at 20, 40,
-80%; read-offs come from a figure; the stored-vs-logs RV discrepancy is unexplained.
+Limits: one seed everywhere (Ibrahim's models and our retrains); retrain missing at 40 and
+80%; read-offs come from a figure; RV retention also varies with the draw of unseen names
+(stored vs logs above), and only one draw is used per checkpoint.
 
 ## Notes
 

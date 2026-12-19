@@ -18,8 +18,7 @@ SEEDS = [1, 2, 3]
 
 
 def run(coverage, size, seed, source):
-    if not st.available():
-        return
+    st.require()
     coverage = coverage if coverage.endswith("%") else coverage + "%"
     name = COVERAGE[coverage].removeprefix("p") + ("" if seed == 1 else f"_s{seed}") + "_" + SIZES[size]
     if source == "stored":                                     # gen.json inside the run's archive

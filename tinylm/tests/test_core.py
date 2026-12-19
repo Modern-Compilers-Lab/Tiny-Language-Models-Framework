@@ -79,7 +79,8 @@ def test_store_reuse_and_all_and_failure_and_summary(env):
     statuses = sorted(json.loads((f / "config.json").read_text())["status"] for f in folders)
     assert statuses == ["done"] * 4 + ["failed"] * 2
     status = call(experiment, environment, "--status").stdout
-    assert status.count("done") == 4 and status.count("failed") == 2
+    assert status.splitlines()[-1] == "[tinylm] 4 done, 2 failed"
+    assert sum(line.startswith("done") for line in status.splitlines()) == 4
     # --all again only reruns the failed cells
     dry = call(experiment, environment, "--all", "--dry-run").stdout
     assert dry.count("would run") == 2
@@ -87,6 +88,13 @@ def test_store_reuse_and_all_and_failure_and_summary(env):
     assert out.returncode == 0, out.stderr
     summary = [f for f in (tmp / "results" / "toy" / "numbers").iterdir() if f.name.endswith("summary")]
     assert (summary[0] / "summary.csv").read_text().splitlines()[1] == "8,4"
+
+
+def test_value_outside_the_grid_runs_with_a_note(env):
+    _, experiment, environment = env
+    out = call(experiment, environment, "--size", "4", "--seed", "1")
+    assert out.returncode == 0 and "--size 4 is not one of this experiment's values: 3, 5, 99" in out.stderr
+    assert "is not one of" not in call(experiment, environment, "--size", "3", "--seed", "1").stderr
 
 
 def test_results_outside_run_is_an_error(tmp_path, monkeypatch):
@@ -116,6 +124,11 @@ def test_smoke_runs_are_labelled_and_ignored(env):
     assert folders[0].name.endswith("smoke")
     status = call(experiment, environment, "--status").stdout
     assert "done" not in status          # a smoke run does not count as a finished cell
+    before = len(folders)
+    out = call(experiment, environment, "--summarize")
+    assert out.returncode == 3 and "nothing to summarize" in out.stdout
+    assert len(list((tmp / "results" / "toy" / "numbers").iterdir())) == before      # and no empty folder is left
+    assert "nothing to summarize" not in call(experiment, environment, "--smoke", "--summarize").stdout
 
 
 def test_legacy_run(tmp_path, monkeypatch):

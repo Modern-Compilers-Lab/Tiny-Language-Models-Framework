@@ -127,4 +127,4 @@ def paired_table(per_seed):
 
 
 if __name__ == "__main__":
-    cli(run, grid={}, summarize=summarize)
+    cli(run, grid={}, summarize=summarize, reads=[SOURCE])

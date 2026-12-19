@@ -1,5 +1,5 @@
-"""Shared by the TinyLM-paper questions (Ibrahim's pipeline): his generators, retraining a
-TinyTracer with its 24 (or 30) snapshots, his stored checkpoints and logs, and scoring.
+"""Shared by the TinyLM-paper questions (Ibrahim's pipeline): their generators, retraining a
+TinyTracer with its 24 (or 30) snapshots, their stored checkpoints and logs, and scoring.
 
 Library candidates: `trained` (train.trained_model returns only the final model, not the
 snapshots), `stored_checkpoints`, `log_accuracy` (reading simple_arch.py / eval.py logs).
@@ -17,7 +17,7 @@ BETA_TOKENS = ["for", "in", "range", "(", ")"]
 
 
 def tokenizer(language="alpha"):
-    """Ibrahim's tokenizer (version 1): 52 tokens for alpha; for beta his beta_0.X tokenizer,
+    """Ibrahim's tokenizer (version 1): 52 tokens for alpha; for beta their beta_0.X tokenizer,
     which adds for/in/range/( and ) (57 tokens, ids by the same stable length sort).
     Library candidate: TinyLM has no beta tokenizer."""
     tok = TinyPyTokenizer(1)
@@ -116,7 +116,7 @@ def trained(script, n, seed=1, rarity=None, spec="alpha", snapshots=24, preset="
 
 @stored("tokens", version=1)
 def rq_data(script, n, rarity=None, spec="alpha", tokenizer_name="cl", vocab_size=52, out=None):
-    """CPU step of `trained`: his script's n programs, split and packed (_stream_rq) into
+    """CPU step of `trained`: their script's n programs, split and packed (_stream_rq) into
     tokens/ and test.txt. No seed in the key: the script runs at RQ_BASE_SEED for every model
     seed, so seeds 2, 3, ... reuse it and their GPU jobs only train. Hours of CPU at n = 20M."""
     tok = make_tokenizer(tokenizer_name, spec.split("_")[0])
@@ -125,7 +125,7 @@ def rq_data(script, n, rarity=None, spec="alpha", tokenizer_name="cl", vocab_siz
 
 
 def _stream_rq(script, n, rarity, tok, vocab_size, out, chunk=1_000_000):
-    """His script's text, unparsed and streamed: programs arrive in chunks while the script runs
+    """Their script's text, unparsed and streamed: programs arrive in chunks while the script runs
     (legacy.generate_rq_stream), are split positionally as generators.rq_split (first 2,048 ->
     test.txt, next 10,000 -> validation, unused, the rest -> train) and the train programs are
     packed chunk by chunk (train.PackWriter). Same test.txt and token stream as rq_split +
@@ -189,7 +189,7 @@ def load_checkpoint(path):
 
 def score(model, dataset, **kw):
     """Hard and soft exact match as simple_arch.py, on the first 1,024 programs. Batches of 64 as
-    his eval; when a set does not fit on the GPU (beta's long traces at batch 64 needed > 80 GB on
+    their eval; when a set does not fit on the GPU (beta's long traces at batch 64 needed > 80 GB on
     an A100), retry with half the batch until it fits (greedy decoding: same items, same rule)."""
     import torch
     batch = kw.pop("batch_size", None) or 64
@@ -237,7 +237,7 @@ LOG_FOLDER_RE = re.compile(r"eval_(?:jobs\d+_(?P<file>best-model\.pth|checkpoint
 
 
 def log_folder(name, snapshots=None):
-    """One of his eval folder names -> dict(test=<paper key, or his title if unknown>, set=<his
+    """One of their eval folder names -> dict(test=<paper key, or their title if unknown>, set=<their
     title>, checkpoint_file, fraction (training fraction of checkpoint_X.pth), checkpoint (round(
     fraction x snapshots), 1-based as the stored / retrain cells number them), eval_run (the N of
     eval_checkpointsN), level (the _p_<level> suffix of the diversity sweep))."""
@@ -278,40 +278,40 @@ def stored_test_file(language, key, id_folder):
     return f"{base}/OOD/{variant}/{data}/test.txt"
 
 
-# His OOD test sets were generated with --num-processes 4 (checked 17 Dec on the original machine: P=4
-# reproduces his alpha DCF test file 1,024/1,024 and UV/MO/DN 1,001/1,024; P=64 reproduces
+# Their OOD test sets were generated with --num-processes 4 (checked 17 Dec on the original machine: P=4
+# reproduces their alpha DCF test file 1,024/1,024 and UV/MO/DN 1,001/1,024; P=64 reproduces
 # 0-5). With P >= 8 the scripts' 2-letter name series (pool int(676/100) = 6 <= step) returns
 # one constant name, so programs reuse variables about 4x more often (DCF 0.37 vs 0.08
 # re-assignments per program) and are easier to trace (alpha DCF +6-9, LS +13-19 points).
-# His training sets (20m) were generated with 64 processes, as our retrains are.
+# Their training sets (20m) were generated with 64 processes, as our retrains are.
 OOD_PROCESSES = 4
-OOD_SNIPPETS = 10_000         # his --num-snippets for every OOD set (stats.txt: 10,004 = 4 x 2,501 generated)
+OOD_SNIPPETS = 10_000         # their --num-snippets for every OOD set (stats.txt: 10,004 = 4 x 2,501 generated)
 
 
 def ood_programs(language, key, n=2 * TEST_SIZE):
     """Test programs of one OOD variant, regenerated with its RQ1 generator (rarity fixed inside
-    the script) and his process count; the first 2,048 are the test split, as
-    data_preparation_CB_parallel.py. alpha LS differs from his file even so: the
-    longer_snippets script was edited on 21 Jun 2026, after his test file (9 Apr)."""
+    the script) and their process count; the first 2,048 are the test split, as
+    data_preparation_CB_parallel.py. alpha LS differs from their file even so: the
+    longer_snippets script was edited on 21 Jun 2026, after their test file (9 Apr)."""
     if profile.smoke():
         return programs(rq1_script(language, OOD_SETS[key]), n, rarity=None, spec=language)
-    # the per-worker batch is remaining // P + 1, so n changes the order: generate his 10,000
+    # the per-worker batch is remaining // P + 1, so n changes the order: generate their 10,000
     return programs(rq1_script(language, OOD_SETS[key]), OOD_SNIPPETS, rarity=None, spec=language,
                     num_processes=OOD_PROCESSES)[:n]
 
 
 def ood_test_sets(language, n=2 * TEST_SIZE, regenerated=True, keys=None):
-    """The OOD sets a retrain is scored on: his stored test files under the plain keys (the sets
+    """The OOD sets a retrain is scored on: their stored test files under the plain keys (the sets
     the paper and the stored cells use) and, if `regenerated`, the regenerated sets as regen<key>
-    where they differ from his file.
-    Smoke, or a profile without ibrahim_datasets (his files are on the original machine only): the regenerated
-    sets under the plain keys (equal to his files for 7 of 10; see OOD_PROCESSES)."""
+    where they differ from their file.
+    Smoke, or a profile without ibrahim_datasets (their files are on the original machine only): the regenerated
+    sets under the plain keys (equal to their files for 7 of 10; see OOD_PROCESSES)."""
     keys = list(keys or OOD_SETS)
     if profile.smoke() or not profile.has("ibrahim_datasets"):
         return {k: ood_programs(language, k, n) for k in keys}
     sets = {k: tinypy.read_trace_file(profile.path("ibrahim_datasets") / stored_test_file(language, k, "20m"))
             for k in keys}
-    if regenerated:   # a regenerated set equal to his file (7 of 10, checked 17 Dec) is not scored twice
+    if regenerated:   # a regenerated set equal to their file (7 of 10, checked 17 Dec) is not scored twice
         for k in keys:
             regen = ood_programs(language, k, n)
             if [r.code for r in regen] != [r.code for r in list(sets[k])[:len(regen)]]:

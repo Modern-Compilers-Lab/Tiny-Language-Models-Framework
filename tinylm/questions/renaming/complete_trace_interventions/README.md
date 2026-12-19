@@ -39,10 +39,10 @@ also repairs traces but disturbs correct predictions, so accuracy changes little
   program: correct, number of forced positions, first divergence. Per model and condition:
   accuracy, repaired = wrong in (a) and correct now, broken = correct in (a) and wrong now.
 - Implementations: `reference` reads Aziz's per-program CSVs `followup_T2/t2_pct*_seed*_*.csv`
-  (asset `aziz_t1t2`); `legacy` re-runs his
-  `followup_t2_trace_interventions.py` (needs `aziz_data`, his folder with
+  (asset `aziz_t1t2`); `legacy` re-runs their
+  `followup_t2_trace_interventions.py` (needs `aziz_data`, their folder with
   `10240_snippets_test_OOD.txt`); `native` calls
-  `tinylm.interp.methods.trace_interventions.trace_interventions` (the TinyLM port of his
+  `tinylm.interp.methods.trace_interventions.trace_interventions` (the TinyLM port of their
   script; fp32).
 - Table 5c: accuracy = mean over the three seeds; repaired and broken = counts summed over the
   seeds; condition (c) = mean of the three draws.
@@ -56,7 +56,7 @@ also repairs traces but disturbs correct predictions, so accuracy changes little
 - Reproduction:
   - `reference` (R0): every printed cell (accuracy, repaired, broken at 0.1%; the caption's
     counts 12,053 / 3,307 and 9,575 / 5,785) equal.
-  - `legacy` (R0): equal to `reference` per program, with Aziz's bf16 autocast (his default).
+  - `legacy` (R0): equal to `reference` per program, with Aziz's bf16 autocast (their default).
   - `native`: per-program equality with a `legacy --no-amp` run (fp32). Against the printed
     (bf16) numbers: within ±0.01 accuracy and ±0.02 repaired/broken rates, same verdicts.
 - Printed numbers: `papers/iclr2027/numbers_tinypy.csv`, rows tagged

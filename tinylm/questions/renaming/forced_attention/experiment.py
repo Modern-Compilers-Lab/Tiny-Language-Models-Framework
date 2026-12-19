@@ -21,8 +21,8 @@ from aziz_tracers import SEEDS, failure_probes, load_tracer, test_programs  # no
 PCTS = [0.5, 1]
 IMPLEMENTATIONS = ["reference", "legacy", "native"]
 # reference: Aziz's outputs (Table 5: dry_framework_new/reference_results/force_all.csv;
-#            Table 5b: his followup_T1 per-probe CSVs, asset aziz_t1t2)
-# legacy:    his force_heads.py and followup_t1_probe_overlap.py re-run
+#            Table 5b: their followup_T1 per-probe CSVs, asset aziz_t1t2)
+# legacy:    their force_heads.py and followup_t1_probe_overlap.py re-run
 # native:    tinylm.interp.methods.forced_attention on the same checkpoints
 K, N_RANDOM, SPLIT_SEED = 3, 5, 0
 DFN = "originals/dry_framework_new"
@@ -40,8 +40,7 @@ def run(pct, seed, implementation):
         probes = read_t1_probes(profile.path("aziz_t1t2") / "followup_T1", pct, seed)
     else:
         if profile.smoke():
-            print("smoke: the legacy path needs Aziz's checkpoints; skipped")
-            return
+            raise profile.MissingAsset("smoke: the legacy path needs Aziz's checkpoints")
         table5, probes = run_original_scripts(pct, seed)
     tag = dict(pct=pct, seed=seed, implementation=implementation)
     results.save("table5.csv", table5.assign(**tag))

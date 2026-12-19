@@ -2,7 +2,7 @@
 
 Zakaria's hpc/7_finetune_parts.sh, unchanged: continue the 19M baseline for 1500 steps on the
 high-diversity (halfvar) data (configs/finetune-renamed.json, lr 1e-4) training only one part
-(qk, everything but qk, all, ov, embeddings+norms, mlp), then run his pointer experiment on each
+(qk, everything but qk, all, ov, embeddings+norms, mlp), then run their pointer experiment on each
 result (6_model_experiments task 0). See README.md.
 """
 import sys

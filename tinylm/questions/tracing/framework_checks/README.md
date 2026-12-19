@@ -22,7 +22,7 @@ Every stated property holds, except the documented test-file size (2,048 written
 One cell per check; each writes rows (check, item, paper value, measured value, ok) to `checks.csv`:
 
 - `vocabulary` (TL-F1): 52 tokens for Tiny-alpha (TinyLM `tinypy(1)`, `tinypy(2)`, and Ibrahim's
-  alpha tokenizer), 57 for Tiny-beta (his beta tokenizer adds `for`, `in`, `range`, `(`, `)`).
+  alpha tokenizer), 57 for Tiny-beta (their beta tokenizer adds `for`, `in`, `range`, `(`, `)`).
 - `languages` (TL-F1): TinyLM's native alpha and beta generators: nesting depth <= 2, 5-10
   lines, beta uses for loops.
 - `dedup` (TL-F2): no duplicate programs (SHA-256 of the full text) in a run of Ibrahim's
@@ -59,11 +59,11 @@ dedup run of Ibrahim's generator. File:
 
 | check | item | paper | measured | ok |
 |---|---|---|---|---|
-| vocabulary | alpha: TinyLM tinypy(1), tinypy(2), his tokenizer | 52 | 52, 52, 52 | yes |
-| vocabulary | beta: his tokenizer | 57 | 57 | yes |
+| vocabulary | alpha: TinyLM tinypy(1), tinypy(2), their tokenizer | 52 | 52, 52, 52 | yes |
+| vocabulary | beta: their tokenizer | 57 | 57 | yes |
 | languages | alpha and beta: max nesting depth / lines per program | 2 / 5-10 | 2 / 5-10 | yes |
 | languages | beta uses for loops | yes | yes | yes |
-| dedup | duplicate programs among 20,032 from his generator | 0 | 0 | yes |
+| dedup | duplicate programs among 20,032 from their generator | 0 | 0 | yes |
 | model | layers / heads / width; context | 12/16/384; 512 | 12/16/384; 512 | yes |
 | model | parameters (M) | 21 | 21.28 | yes |
 | recipe | AdamW; lr max / min; warm-up; batch; epochs | adamw; 1e-3 / 1e-4; 0.1; 512; 1 | same | yes |
@@ -89,9 +89,9 @@ learning rates, 10% warm-up, one epoch, 1,024 test examples scored, depth <= 2, 
 duplicates), 1 NOT CHECKED (AdamW: the printed value has no number). TEST_COUNT has no printed row.
 
 Limits:
-- The dedup check covers one run of 20,032 programs from his generator, not his full 20M training
+- The dedup check covers one run of 20,032 programs from their generator, not their full 20M training
   files.
-- `languages` checks TinyLM's native generators, not his files.
+- `languages` checks TinyLM's native generators, not their files.
 - The audit does not enforce the `ok must be True` part of these rows' aggregation; no row is
   affected today.
 - Not checked (narrative only, see Notes): TL-F3 determinism filtering, TL-F6 single epoch is

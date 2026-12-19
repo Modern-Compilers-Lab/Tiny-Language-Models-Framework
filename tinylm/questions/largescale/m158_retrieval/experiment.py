@@ -40,9 +40,7 @@ def run(seed, arm):
 
 def _cells():
     out = {}
-    for f in results.run_folders():
-        if f.name.endswith(("_smoke", "_summary")):
-            continue
+    for f in results.cell_folders():
         c = json.loads((f / "config.json").read_text())["cell"]
         out[(c["seed"], c["arm"])] = f / f"{c['arm']}_snap100_curves.json"
     return out

@@ -8,7 +8,7 @@ Writes OUT/profile.json (set TINYLM_PROFILE to it) and, under OUT:
     eval_corpus/               40 CodeSearchNet functions (Zakaria's fixture) + 10 / 30 ClozeTest items
     other_models_work/              the layout of Zakaria's om_runs folder (hpc/common.sh), tiny:
         datasets/codeparrot/data/codeparrot.jsonl         200 rows built from the 40 functions
-        datasets/multilang/{train,test}/<language>.jsonl  his test fixtures, 4 languages
+        datasets/multilang/{train,test}/<language>.jsonl  their test fixtures, 4 languages
         datasets/bench-src/<benchmark>/{train,dev,test}.jsonl   a few rows per benchmark
         models/<name>/model    random 2-layer models (width 64, 4 heads, real tokenizer),
                                one per family, linked under every model name of runner.MODELS
@@ -101,7 +101,7 @@ def cloze_from_functions(recs, n):
     top = max(sorted(set(golds)), key=golds.count)
     meta = dict(source="smoke fixture made from the repository's functions", n_items=n, n_safe=n, frac_safe=1.0,
                 majority_answer=[top, golds.count(top)])
-    return dict(n_sample=n, seed=564, items=items, meta=meta)      # 564: the seed his scripts expect
+    return dict(n_sample=n, seed=564, items=items, meta=meta)      # 564: the seed their scripts expect
 
 
 def cloze_fixture(eval_corpus_archive, out, n=30):
@@ -115,7 +115,7 @@ def cloze_fixture(eval_corpus_archive, out, n=30):
     else:
         doc = cloze_from_functions(json.loads((out / "real6_corpus.json").read_text())["recs"], n)
     items = doc["items"][:n]
-    for size, name in ((10, 10), (n, n), (n, 3000)):      # n3000: the name his scripts ask for, 30 items
+    for size, name in ((10, 10), (n, n), (n, 3000)):      # n3000: the name their scripts ask for, 30 items
         (out / f"cloze_all_items_n{name}.json").write_text(json.dumps(dict(doc, n_sample=name, items=items[:size])))
     choices = sorted({it["gold"] for it in doc["items"]})
     rows = []
@@ -130,7 +130,7 @@ def cloze_fixture(eval_corpus_archive, out, n=30):
 
 
 def bench_sources(out, cloze_rows):
-    """A few normalized rows per benchmark, in the shape of his tests (benchmark prepare --source)."""
+    """A few normalized rows per benchmark, in the shape of their tests (benchmark prepare --source)."""
     py = dict(train=[["def", "f", "(", "x", ")", ":", "return", "x"]] * 3,
               dev=[["x", "=", "1"]], test=[["def", "g", "(", "y", ")", ":", "return", "y", "+", "1"]] * 3)
     for split, codes in py.items():
@@ -194,7 +194,7 @@ def main():
 
     sys.path.insert(0, str(EXPERIMENT / "tests"))
     sys.path.insert(0, str(EXPERIMENT))
-    from test_languages import CASES  # his own multi-language fixtures, read-only
+    from test_languages import CASES  # their own multi-language fixtures, read-only
     for split, copies in (("train", 12), ("test", 4)):
         for language, cases in CASES.items():
             mark = "#" if language == "python" else "//"
@@ -211,10 +211,10 @@ def main():
 
     base = work / "experiments/starcoder-codeparrot-lr3e-4"
     shutil.copytree(corpus, base / "corpus", dirs_exist_ok=True)
-    from lexicon import build  # his lexicon builder, read-only
+    from lexicon import build  # their lexicon builder, read-only
     build([work / "datasets/codeparrot/data/codeparrot.jsonl"], base / "lexicon",
           tokenizer=str(tiny["gpt_bigcode"] / "model"), min_count=2)
-    # his bench task checks that the renamed ClozeTest views were made with this lexicon
+    # their bench task checks that the renamed ClozeTest views were made with this lexicon
     seen = json.loads((base / "lexicon/manifest.json").read_text())["seen_sha256"]
     for path in (base / "corpus").glob("cloze_all_items_n*.json"):
         doc = json.loads(path.read_text())
@@ -232,11 +232,12 @@ def main():
             starcoder19m_eval_corpus=str(corpus),
             starcoder19m_code=str(ROOT / "codelab/experiments/small_scale_diversity_starcoder"),
             starcoder_paper_experiments=str(ROOT / "codelab/experiments/starcoder_paper_experiments"),
-            starcoder_renaming=str(ROOT / "starcoder_renaming"),
             starcoder19m_paper_results=str(ROOT / "codelab/experiments/small_scale_diversity_starcoder/runs/report"),
             extra19m_results=str(ROOT / "codelab/experiments/starcoder_paper_experiments/runs/extra19M"),
         ),
     )
+    # only what exists here: a question whose stored models are absent is skipped, not failed
+    profile["paths"] = {name: path for name, path in profile["paths"].items() if Path(path).exists()}
     (out / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
     print(f"fixtures ready; export TINYLM_PROFILE={out / 'profile.json'}")
 

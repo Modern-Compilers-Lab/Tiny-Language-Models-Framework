@@ -25,12 +25,12 @@ import tinylm_tracers as tl  # noqa: E402
 LEVELS = [0.1, 1, 10, 20, 40, 80]        # % of the name space (rarity = level / 100); "80" measured 70%
 SOURCES = ["logs", "stored", "retrain"]
 # logs:    hard-accuracy printed by Ibrahim's simple_arch.py runs (asset ibrahim_logs)
-# stored:  his checkpoints re-scored by TinyLM (asset ibrahim_checkpoints + ibrahim_datasets)
-# retrain: his generator and recipe, retrained by TinyLM (cluster, 4 GPUs per level)
+# stored:  their checkpoints re-scored by TinyLM (asset ibrahim_checkpoints + ibrahim_datasets)
+# retrain: their generator and recipe, retrained by TinyLM (cluster, 4 GPUs per level)
 RUN = "checkpoints1_{level:g}"           # under ibrahim_checkpoints (simple_alpha_train; on the original machine a symlink
 #   mirror maps level 1 to checkpoints1_1_archive (24 files; checkpoints1_1 has 4) and 80 to checkpoints1_80_backed)
 DATA = "data_{level:g}_p/test.txt"       # under ibrahim_datasets
-# Under ibrahim_logs (his 3Evaluations): the sweep's eval folders, levels 0.1/1/10 in
+# Under ibrahim_logs (their 3Evaluations): the sweep's eval folders, levels 0.1/1/10 in
 # simple_alpha/results_archive (216 per level) and 20/40/80 in simple_alpha/results_extended.
 # Not read: simple_alpha_archive/results (same 0.1/1/10 folders again) and simple_alpha/results
 # (4 level-10 folders re-run), which would count the same runs twice (checked on the original machine).
@@ -79,8 +79,7 @@ def read_logs(level):
     in %), checkpoint = round(fraction x 24) (1..24, as the stored / retrain curve)."""
     root = profile.path("ibrahim_logs")
     if not root.exists():
-        print(f"ibrahim_logs not available here ({root}); run on the original machine")
-        return
+        raise profile.MissingAsset(f"ibrahim_logs not available here ({root}); run on the original machine")
     pattern = re.compile(rf"eval_jobs1_(.+?)_(\w+?)_p_{level:g}$")
     logs = [log for tree in LOG_TREES if (root / tree).exists() for log in sorted((root / tree).rglob("model-eval.log"))]
     for log in logs:
@@ -92,8 +91,8 @@ def read_logs(level):
 
 
 def logs_curve(logs):
-    """logs.csv as curve.csv rows (source "logs"): id_acc = his ID hard accuracy, rv_retention =
-    his semantic_preserving_ID hard accuracy. That set is the renamed copies of the ID programs the
+    """logs.csv as curve.csv rows (source "logs"): id_acc = their ID hard accuracy, rv_retention =
+    their semantic_preserving_ID hard accuracy. That set is the renamed copies of the ID programs the
     checkpoint traced correctly (its denominator is the ID correct count: level 10, checkpoint
     1.00, 819 / 1,021 = 80.22%, ID 1,021 = 99.71%; checked 17 Dec), i.e. rv_retention."""
     ok = logs.checkpoint.notna() & logs.task.isin(["ID", "semantic_preserving_ID"])

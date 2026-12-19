@@ -26,13 +26,13 @@ approaches in-distribution accuracy (within a few points at 20% and above).
 - Models: Aziz's TinyTracers (21M, 12L/16H/384d, ALiBi), diversity 0.5, 1, 10, 20, 40, 70%,
   seeds 2345, 97346, 4089576, checkpoints shard000-shard023 (one per 1M training snippets;
   asset `aziz_checkpoints`).
-- Measurement: greedy exact match of the complete trace (his evaluator, `definition="dry"`).
+- Measurement: greedy exact match of the complete trace (their evaluator, `definition="dry"`).
   ID accuracy = mean(id_correct). Renamed accuracy as plotted = mean(id_correct AND
   ood_correct): the programs traced correctly before renaming that stay correct after, divided by
   ALL 1,024 programs (shared denominator; `ood_acc`). `ood_acc_all` (plain OOD accuracy) is
   kept for reference. Mean and SD over the 3 seeds per point.
 - Implementations: `legacy` runs `tinylm/originals/dry_framework_new/03_evaluation/eval_checkpoint.py`
-  in curve mode (needs `aziz_data`, his `1024_{pct}_snippets_test_ID.txt` and
+  in curve mode (needs `aziz_data`, their `1024_{pct}_snippets_test_ID.txt` and
   `1024_snippets_test_OOD.txt`); `native` regenerates the pool and uses
   `tinylm.evaluate.trace_exact_match`.
 
@@ -104,7 +104,7 @@ Limits: 3 seeds, stored checkpoints only; 1,024 programs per point; at 1% the se
 - The ICLR figure is the TinyLM/CGO figure's layout with new models: the image is not the
   TinyLM one (different md5, different levels 0.5..70 vs 0.1..80, and here the 0.5%/1% curves
   stay at 20-40% rather than collapsing to 0%). The TinyLM sweep is `renaming/diversity_sweep_tinylm`.
-- "70%" is the label Aziz uses for the top level (his generator measures what it uses); the
+- "70%" is the label Aziz uses for the top level (their generator measures what it uses); the
   TinyLM top level is labelled 80%; renaming/name_diversity measures D_5 = 75.6% (80.0% at
   L <= 4), not the 70% of the generator comment.
 - The final-checkpoint accuracies on the 5,120-program evaluation pool are in

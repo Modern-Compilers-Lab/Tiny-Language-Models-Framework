@@ -21,12 +21,11 @@ from tinylm import legacy, profile, results
 SOURCES = ["stored", "rescore"]
 
 
-def available():
-    """False (with a message) when this machine does not hold the stored runs."""
+def require():
+    """Skip the cell (MissingAsset) when this machine does not hold the stored runs."""
     missing = [p for p in ("tinypy_work", "tinypy_repro") if not profile.has(p)]
     if missing:
-        print(f"skipped: the profile has no {' and no '.join(missing)} (the stored TinyPy runs)")
-    return not missing
+        raise profile.MissingAsset(f"the profile has no {' and no '.join(missing)} (the stored TinyPy runs)")
 
 
 def work():

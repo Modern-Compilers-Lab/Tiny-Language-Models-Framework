@@ -31,8 +31,7 @@ def files(model, seed):
 
 
 def run(model, seed, source):
-    if not st.available():
-        return
+    st.require()
     ckpt, data = files(model, seed)
     n = 32 if profile.smoke() else 2048
     with st.checkpoints(*([ckpt] if source == "rescore" else [])) as restored:

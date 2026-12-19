@@ -19,7 +19,7 @@ from aziz_tracers import EVAL_POOL, SEEDS, load_tracer  # noqa: E402
 PCTS = [0.5, 1]
 IMPLEMENTATIONS = ["reference", "legacy", "native"]
 # reference: Aziz's per-program CSVs of follow-up task T2 (asset aziz_t1t2, followup_T2/)
-# legacy:    his followup_t2_trace_interventions.py re-run
+# legacy:    their followup_t2_trace_interventions.py re-run
 # native:    tinylm.interp.methods.trace_interventions
 CONDITIONS = ["none", "ablate_selected", "ablate_random_d0", "ablate_random_d1",
               "ablate_random_d2", "forced_match", "forced_on_error"]
@@ -34,8 +34,7 @@ def run(pct, seed, implementation):
                            for c in CONDITIONS)
     elif implementation == "legacy":
         if profile.smoke():
-            print("smoke: the legacy path needs Aziz's checkpoints; skipped")
-            return
+            raise profile.MissingAsset("smoke: the legacy path needs Aziz's checkpoints")
         traces = run_original_script(pct, seed)
     else:
         traces = native(pct, seed)

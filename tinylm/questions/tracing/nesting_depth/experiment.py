@@ -19,7 +19,7 @@ import tinylm_tracers as tl  # noqa: E402
 
 MODELS = ["alpha_1", "alpha_2", "beta_1", "beta_2"]   # trained up to depth 5 / 6, 15 lines
 SOURCES = ["logs", "stored", "retrain", "data", "retrain_s2", "retrain_s3",   # data: CPU step of the retrains
-           "trajectory", "trajectory_s2", "trajectory_s3", "trajectory_his"]   # every snapshot / his checkpoints
+           "trajectory", "trajectory_s2", "trajectory_s3", "trajectory_his"]   # every snapshot / their checkpoints
 DEPTHS = [6, 7, 8, 9]
 N_PROGRAMS = {"alpha": 20_000_000, "beta": 20_000_000}   # rows ".20"; the commented text says beta .12 (12M)
 N_TEST = 2048                                             # per depth; the first 1,024 are scored
@@ -53,8 +53,7 @@ def run(model, source):
         return trajectory(model, source, language, script, vocab, depths, n)
     if source == "stored":
         if profile.smoke():
-            print("smoke: the stored path needs Ibrahim's checkpoints; skipped")
-            return
+            raise profile.MissingAsset("smoke: the stored path needs Ibrahim's checkpoints")
         net = tl.load_checkpoint(profile.path("ibrahim_checkpoints") / CHECKPOINT.format(folder=model.replace("_", "")))
         sets = {f"D{d}": tinypy.read_trace_file(profile.path("ibrahim_datasets") /
                                                 TEST_FILE.format(language=language, depth=d)) for d in depths}
@@ -65,7 +64,7 @@ def run(model, source):
         net = tl.load_snapshot(tl.snapshots(folder)[-1])
         sets = {"ID": tinypy.read_trace_file(folder / "test.txt"),
                 **{f"D{d}": depth_set(language, d, n) for d in (depths[:1] if profile.smoke() else depths)}}
-        if not profile.smoke() and profile.has("ibrahim_datasets"):   # his D6-D9 files (original machine only)
+        if not profile.smoke() and profile.has("ibrahim_datasets"):   # their D6-D9 files (original machine only)
             sets.update({f"ibD{d}": tinypy.read_trace_file(profile.path("ibrahim_datasets") /
                                                          TEST_FILE.format(language=language, depth=d))
                          for d in depths})
@@ -73,14 +72,13 @@ def run(model, source):
 
 
 def trajectory(model, source, language, script, vocab, depths, n):
-    """Every snapshot of an existing retrain (trajectory, _s2, _s3) or every checkpoint_*.pth of his
-    run (trajectory_his) on his D files (ibD*) and the native sets (D*): OOD-depth accuracy swings
+    """Every snapshot of an existing retrain (trajectory, _s2, _s3) or every checkpoint_*.pth of their
+    run (trajectory_his) on their D files (ibD*) and the native sets (D*): OOD-depth accuracy swings
     by tens of points between checkpoints in both runs (16 Dec), so one checkpoint is one draw.
     Reads only: a retrain that is not in the store is reported and skipped, never trained."""
     if source == "trajectory_his":
         if profile.smoke():
-            print("smoke: his checkpoints are on the original machine only; skipped")
-            return
+            raise profile.MissingAsset("smoke: their checkpoints are on the original machine only")
         folder = profile.path("ibrahim_checkpoints") / Path(CHECKPOINT.format(folder=model.replace("_", ""))).parent
         nets = [(p.stem, lambda p=p: tl.load_checkpoint(p)) for p in tl.stored_checkpoints(folder, "checkpoint_*.pth")]
     else:
@@ -93,7 +91,7 @@ def trajectory(model, source, language, script, vocab, depths, n):
             return
         nets = [(p.name, lambda p=p: tl.load_snapshot(p)) for p in tl.snapshots(folder)]
     sets = {f"D{d}": depth_set(language, d, n) for d in (depths[:1] if profile.smoke() else depths)}
-    if not profile.smoke() and profile.has("ibrahim_datasets"):      # his D files are on the original machine only
+    if not profile.smoke() and profile.has("ibrahim_datasets"):      # their D files are on the original machine only
         sets.update({f"ibD{d}": tinypy.read_trace_file(profile.path("ibrahim_datasets") /
                                                      TEST_FILE.format(language=language, depth=d)) for d in depths})
     rows = []
@@ -106,8 +104,7 @@ def trajectory(model, source, language, script, vocab, depths, n):
 def read_logs(model):
     root = profile.path("ibrahim_logs") / LOGS
     if not root.exists():
-        print(f"ibrahim_logs not available here ({root}); run on the original machine")
-        return
+        raise profile.MissingAsset(f"ibrahim_logs not available here ({root}); run on the original machine")
     rows = []
     for log in sorted(root.rglob("model-eval.log")):
         if f"exp3_{model.split('_')[0]}" in str(log) and model.replace("_", "") in str(log).replace("_", ""):

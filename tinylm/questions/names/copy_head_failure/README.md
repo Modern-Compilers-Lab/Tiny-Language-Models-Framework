@@ -1,6 +1,6 @@
 # Why the copy heads fail on renamed names (Zakaria's A3, A4, ID-to-ID, QK and follow-ups)
 
-Status: run on the three baseline models; the two models trained on renamed code are pending. Papers: none yet (Zakaria's further experiments, beyond the
+Status: done (18 Dec 2026): all 40 cells, on three baseline models and two models trained on renamed code (halfvar). Papers: none yet (Zakaria's further experiments, beyond the
 paper). Compute: 8
 analyses x 5 models (follow-ups on the 4 GPT-BigCode models only), about 10-40 A100 minutes each,
 about 15 A100-hours on the cluster.
@@ -23,9 +23,9 @@ more than unseen names, so unfamiliarity is the main cause.
 
 - Models: baseline lr 3e-4 StarCoder seeds 2 and 3, its halfvar twins, and the Llama variant
   (names/models_19m).
-- Inputs: his corpus and lexicon of the baseline (with `token_counts.npy`), `paper.json` budgets.
-- Analyses (his `run.py experiment mechanistic --experiments <module>`, groups FURTHER and
-  FOLLOWUP of his run.py; hpc/4_experiments.sbatch tasks "further" and "qk"):
+- Inputs: their corpus and lexicon of the baseline (with `token_counts.npy`), `paper.json` budgets.
+- Analyses (their `run.py experiment mechanistic --experiments <module>`, groups FURTHER and
+  FOLLOWUP of their run.py; hpc/4_experiments.sbatch tasks "further" and "qk"):
   - `idswap` (id-to-id): each function as written, with every local renamed to a frequent
     training name of the same length (3,000-name pool), and in the OOD view; `retention_gap` = OOD
     minus ID-to-ID retention with a function-bootstrap interval; matched-token and matched-length
@@ -34,7 +34,7 @@ more than unseen names, so unfamiliarity is the main cause.
   - `upstream` (A4): path patching from earlier components into the copy heads' keys and queries.
   - `qkfail` (QK1, QK2, QK3, QK5): why a copy head looks in the wrong place.
   - follow-ups, GPT-BigCode only: `predcopy` (predicted or copied), `rolematch` (renaming to
-    names of the same binding role; roles from his `roles.py` on the first 200,000 training
+    names of the same binding role; roles from their `roles.py` on the first 200,000 training
     documents), `stabletok` (stable tokens), `features`.
 
 ## How the results answer the question
@@ -44,7 +44,7 @@ more than unseen names, so unfamiliarity is the main cause.
   retention_gap is positive with an interval above zero.
 - Refuted if the OV term dominates, or ID-to-ID retention is as low as OOD retention.
 - Match: Zakaria's own runs are the reference; `all_numbers.csv` holds every scalar of every
-  result JSON (`metric` = his JSON path) by model; he confirms (R1 rule for the seed means).
+  result JSON (`metric` = their JSON path) by model; they confirm (R1 rule for the seed means).
 
 ## How to run it
 
@@ -126,5 +126,5 @@ rates stay in the same range. Limits: two seeds of one architecture; the Llama h
 
 ## Notes
 
-- 2026-12-11: native port pending; his code runs unchanged. Cells of a follow-up on the Llama
-  model print a skip (his run.py refuses them).
+- 2026-12-11: native port pending; their code runs unchanged. Cells of a follow-up on the Llama
+  model print a skip (their run.py refuses them).

@@ -29,7 +29,7 @@ def run(dataset):
 
 def tinypy_sweep(level):
     """Regenerate the training set with Ibrahim's generator and count its names (and the
-    generator's own 'saturation' numbers); also read his stats.txt when it is reachable."""
+    generator's own 'saturation' numbers); also read their stats.txt when it is reachable."""
     if profile.smoke():
         q = max(level / 100, 0.01)              # native: q = 0.1% has under 1 name of length 2
         data = tinypy.generate("alpha", n=24, seed=1, names=names.coverage(q, seed=0))

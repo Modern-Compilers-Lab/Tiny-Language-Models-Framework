@@ -4,6 +4,7 @@ by the original r4_lib (views_ext/idrep_sc2.json), on the STORED models, model i
 See README.md.
 """
 import json
+import os
 import sys
 
 import numpy as np
@@ -31,6 +32,7 @@ def _stored(arm, seed):
 
 def _items():
     """r4_idrep.py's items: corpus of 2,000 functions, maps of views_ext/idrep_sc2.json."""
+    os.environ["WHYSCALE_CACHE"] = str(profile.path("m158_eval_corpus"))     # r4_lib reads the corpus from here
     sys.path.insert(0, str(profile.path("pretrained_code")))
     import r4_lib as L
     from r4_lib import DM

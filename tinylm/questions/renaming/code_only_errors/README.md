@@ -1,6 +1,6 @@
 # Wrong copy or wrong choice? Errors of models that write code
 
-Status: reproduced from the stored runs; re-scoring of the stored checkpoints in progress.
+Status: done (19 Dec 2026): all 60 cells, from the stored outputs and by scoring the stored checkpoints again. The models were not trained again.
 
 ## Question
 
@@ -46,6 +46,23 @@ Errors per 1,000 uses, mean of 3 runs (stored runs, 17 Dec 2026):
 | copy, two programs before | 573 | 354 | 161 | 60 | 11 |
 
 Three passes over the 1,000-name data: copy errors go from 230 to 214 per 1,000.
+
+**Answer: mostly confirmed.** Copy errors fall from 378 to 20 per 1,000 as the number of names grows (573 to 11 with two
+programs before), while first-letter errors stay between 155 and 215 from 100 names on. More passes over the same
+names do not help. The exception is 10 names without context (see Notes).
+
+**Reproduction.** Scoring the checkpoints again gives the same table within 11 errors
+per 1,000:
+
+| names per length, scored again | 10 | 100 | 300 | 1,000 | 10,000 |
+|---|---|---|---|---|---|
+| first letter, no context | 432 | 217 | 159 | 165 | 163 |
+| copy, no context | 367 | 466 | 369 | 233 | 20 |
+| first letter, two programs before | 214 | 187 | 178 | 192 | 175 |
+| copy, two programs before | 575 | 358 | 155 | 63 | 11 |
+
+The tracing models (`trace_C`, `trace_D`) give exactly the stored counts. What is written instead of a wrong first
+letter (`written_instead_per_1000.csv`) differs by at most 12 per 1,000 between the two.
 
 ## Notes
 

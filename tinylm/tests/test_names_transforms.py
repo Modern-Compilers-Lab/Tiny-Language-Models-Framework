@@ -450,3 +450,16 @@ def test_policies_work_with_the_tinypy_generator():
     for policy in policies:
         ds = tinypy.generate("alpha", n=20, seed=3, names=policy)
         assert len(ds) == 20
+
+
+def test_read_all_joins_runs_with_the_old_and_the_new_column_name(monkeypatch):
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "questions" / "names"))
+    import runner
+    from tinylm import profile, results
+    both = pd.DataFrame(dict(run=["a", "b"], analysis=["gate", None], experiment=[None, "gate"], value=[1, 2]))
+    tables = {"both.csv": both, "old.csv": both[["run", "analysis", "value"]].head(1)}
+    monkeypatch.setattr(results, "read", lambda name, which: tables[name].copy())
+    monkeypatch.setattr(profile, "smoke", lambda: False)
+    table = runner.read_all(["both.csv", "old.csv"])
+    assert table.experiment.tolist() == ["gate"] * 3 and "analysis" not in table

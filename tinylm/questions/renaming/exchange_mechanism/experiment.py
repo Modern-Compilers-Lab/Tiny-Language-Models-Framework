@@ -22,8 +22,7 @@ PARTS = ["crossmed", "crossattn", "crossw", "crossres2", "crossnec"]   # heads, 
 
 
 def run(pair, seed, source):
-    if not st.available():
-        return
+    st.require()
     d, c, data, pattern, _ = PAIRS[pair]
     fill = dict(s="" if seed == 1 else f"_s{seed}", n=seed)
     if source == "stored":

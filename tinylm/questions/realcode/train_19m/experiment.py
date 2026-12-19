@@ -22,6 +22,19 @@ STREAMS = {"plain": ("halfvar", "train_plain.bin"),        # the untouched docum
            "highdiv": ("rename", "train_rename.bin")}      # every local renamed
 VAL_MOD = 512                                              # 1 kept document in 512 -> validation
 VOCAB = 49152                                              # tiny_starcoder_py
+TOKENIZER = "bigcode/tiny_starcoder_py"
+# The original stream preparation (prep.py and corpus.py), in this repository.
+PREP = Path(__file__).parents[3] / "originals/other_models/experiments/robustness_to_variable_renaming/lib"
+
+
+def _tokenizer():
+    """tiny_starcoder_py's tokenizer: the toy one in smoke, the folder of the stored models if the
+    profile has it, else the Hugging Face name (downloaded once)."""
+    if profile.smoke() and profile.has("smoke_tokenizer"):
+        return profile.path("smoke_tokenizer")
+    if profile.has("starcoder19m_runs"):
+        return profile.path("starcoder19m_runs") / "plain-s1337/snap100"
+    return TOKENIZER
 
 
 def run(arm, seed):
@@ -48,9 +61,15 @@ def _model_view(snapshot):
     """The snapshot plus the tokenizer files, as the original evaluators expect a model folder."""
     view = results.folder() / "model"
     view.mkdir(exist_ok=True)
-    tokenizer = profile.path("starcoder19m_runs") / "plain-s1337/snap100"
-    for source in [*snapshot.iterdir(), *(tokenizer / n for n in ("tokenizer.json", "tokenizer_config.json"))]:
+    for source in snapshot.iterdir():
         (view / source.name).symlink_to(source.resolve())
+    tokenizer = _tokenizer()
+    if tokenizer == TOKENIZER:
+        from transformers import AutoTokenizer
+        AutoTokenizer.from_pretrained(TOKENIZER).save_pretrained(view)
+    else:
+        for name in ("tokenizer.json", "tokenizer_config.json"):
+            (view / name).symlink_to((tokenizer / name).resolve())
     return view
 
 
@@ -59,14 +78,14 @@ def starcoder_streams(seed, treatment, source, val_mod, *, out):
     """The October token streams of one seed and treatment, made by the original workers.
 
     Same steps as strict.py prepare_starcoder (which writes into the October run folder, so it
-    is not called): renaming/lib/prep.py process_file on every codeparrot-clean shard in file
+    is not called): the original prep.py process_file on every codeparrot-clean shard in file
     order, all documents kept (SUBSET_MOD 1), 1 in val_mod to validation, parts merged in order.
     """
     import shutil
     import multiprocessing as mp
-    sys.path.insert(0, str(profile.path("starcoder_renaming") / "renaming/lib"))
+    sys.path.insert(0, str(PREP))
     import prep as P                      # noqa: E402  (original worker, unchanged)
-    P.MODEL = str(profile.path("starcoder19m_runs") / "plain-s1337/snap100")   # tiny_starcoder_py tokenizer
+    P.MODEL = str(_tokenizer())
     P.CO.SUBSET_MOD, P.CO.VAL_MOD = 1, val_mod
     files = sorted(Path(source).glob("file-*.json.gz"))
     keys = ("train_plain", "train_rename", "val_plain", "val_rename")
@@ -111,7 +130,7 @@ def _smoke_source():
 def summarize():
     table = results.read("checkpoint.csv", which="smoke" if profile.smoke() else "latest")
     print(table.to_string())
-    if not profile.smoke():      # final training loss against the October runs (history.json)
+    if not profile.smoke() and profile.has("starcoder19m_runs"):      # final training loss against the October runs (history.json)
         rows = []
         for _, r in table.iterrows():
             old = json.loads((profile.path("starcoder19m_runs") / f"{r.arm}-s{r.seed}" / "history.json").read_text())

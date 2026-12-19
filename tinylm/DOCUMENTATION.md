@@ -181,8 +181,8 @@ python questions/names/pointer/experiment.py --model starcoder-codeparrot-lr3e-4
 | `--dry-run` | Prints the cells that would be run, and runs nothing | Before starting something long |
 | `--smoke` | Uses tiny sizes, to check that the code runs. The numbers mean nothing, and are never mixed with the real results | Before every real run, and after every change |
 | `--on NAME` | Sends the cells to an executor of your profile, for example `--on cluster`: one Slurm job per cell. The default is `local`: the cells run here, one after another | On a cluster |
-| `--status` | Prints the state of every cell: `done`, `running`, `failed`, `skipped` or `not run` | During and after a run |
-| `--summarize` | Reads the finished cells and writes the tables and figures | After the cells are finished. It can be used at any time: it uses the cells that exist |
+| `--status` | Prints the state of every cell: `done`, `running`, `failed`, `skipped` or `not run`. The last line gives the totals | During and after a run |
+| `--summarize` | Reads the finished cells and writes the tables and figures | After the cells are finished. It can be used at any time: it uses the cells that exist. If no cell is finished, it says so and writes nothing |
 | `--again` | Also runs the cells that are already finished. The old results stay, and the newest are used | After changing the code of the experiment |
 | `--fresh` | Builds the stored datasets and models again. The old ones are kept under another name | After changing the code that builds them |
 
@@ -370,7 +370,7 @@ Every experiment has these parts:
 | `results.read(file)` | Reads the file from every finished cell, as one table |
 | `results.folder()` | The folder of this run, for files that are not tables |
 | `profile.smoke()` | True with `--smoke`. Use tiny sizes there, so that all the code can be tested on a CPU in seconds |
-| `profile.path("name")` | A file or folder named in the profile. If it is not there, the cell is skipped |
+| `profile.path("name")` | A file or folder named in the profile. If the profile does not name it, the cell is skipped |
 
 ### Step 4. Try it, then run it
 

@@ -1,9 +1,9 @@
 """Does the renaming paper's mechanistic and task story hold on Zakaria's own 19M models?
 
-His paper suite (hpc/4_experiments.sbatch, `run.py experiment suite --entries ...`): fig7a copy
+Their paper suite (hpc/4_experiments.sbatch, `run.py experiment suite --entries ...`): fig7a copy
 score, zero and mean ablation, forced attention (table 6), paired first error, identifier
 reproduction, misuse localization + cloze (bench), non-identifier next-token (comp), misuse
-detection (vm); plus the four mechanistic protocols in one run per model, which his report.py
+detection (vm); plus the four mechanistic protocols in one run per model, which their report.py
 reduces to mean and sample SD over training seeds by arm. See README.md.
 """
 import sys
@@ -30,7 +30,7 @@ def run(model, experiment):
             runner.save_flat(f"mechanistic_{f.stem}.csv", f, model=model, arm=runner.arm_of(model),
                               training_seed=runner.MODELS[model]["seed"], experiment=f.stem)
         return
-    if experiment == "comp" and profile.smoke():   # his script divides by the correct items; random models have none
+    if experiment == "comp" and profile.smoke():   # their script divides by the correct items; random models have none
         raise profile.MissingAsset("the random smoke models have no correct completion to score")
     out = runner.experiment("suite", model, entries=experiment)
     runner.save_flat(f"{experiment}.csv", out / experiment / "results" / RESULT.get(experiment, "metrics.json"), model=model,
@@ -41,7 +41,7 @@ def summarize():
     which = "smoke" if profile.smoke() else "latest"
     table = runner.summarize_modules([e for e in EXPERIMENTS if e != "mechanistic"])
     runs = results.read("mechanistic_runs.csv", which=which)
-    report = results.folder() / "report"                       # his report.py: summary.csv, curves.csv
+    report = results.folder() / "report"                       # their report.py: summary.csv, curves.csv
     runner.script("report.py", "--runs", *runs.folder, "--out", report, name="report")
     summary = pd.read_csv(report / "summary.csv")
     results.save("report_summary.csv", summary)

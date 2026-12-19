@@ -23,8 +23,7 @@ N_TEST = 2048
 
 
 def run(model, source):
-    if not st.available():
-        return
+    st.require()
     data = st.work() / f"data_p{model.removesuffix('_half')}"
     n = 16 if profile.smoke() else N_TEST
     if source == "stored":

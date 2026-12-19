@@ -17,7 +17,7 @@ from aziz_tracers import SEEDS, TOKENIZER, load_tracer, test_programs  # noqa: E
 PCTS = [0.5, 1]
 IMPLEMENTATIONS = ["reference", "legacy", "native"]
 # reference: Aziz's failures_summary.csv (dry_framework_new/reference_results)
-# legacy:    his eval_checkpoint.py + failure_analysis.py re-run
+# legacy:    their eval_checkpoint.py + failure_analysis.py re-run
 # native:    tinylm.evaluate.trace_exact_match(definition="dry") + the rule below
 DFN = "originals/dry_framework_new"
 LETTERS = set("abcdefghijklmnopqrstuvwxyz")
@@ -30,8 +30,7 @@ def run(pct, seed, implementation):
         folder = legacy.script_path(f"{DFN}/reference_results")
         if implementation == "legacy":
             if profile.smoke():
-                print("smoke: the legacy path needs Aziz's checkpoints; skipped")
-                return
+                raise profile.MissingAsset("smoke: the legacy path needs Aziz's checkpoints")
             folder = run_original_scripts(pct, seed)
         d = pd.read_csv(Path(folder) / "failures_summary.csv")
         rows = d[(d.pct.astype(float) == float(pct)) & (d.seed == seed)]

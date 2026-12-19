@@ -1,9 +1,9 @@
 """Is the renaming loss caused by unseen names, or by names that do not fit their variable?
 
 Four 19M models trained on the same CodeParrot documents with half of the locals renamed, only
-the new names differing (his 13_name_conditions + 5_train_variant ARM=names-<mode>): plain (as
+the new names differing (their 13_name_conditions + 5_train_variant ARM=names-<mode>): plain (as
 written), random (unseen letters), exchange (the function's names exchanged among its
-variables), familiar (frequent training names). Each is read with his 6_model_experiments
+variables), familiar (frequent training names). Each is read with their 6_model_experiments
 entries, next to the baseline. See README.md.
 """
 import sys

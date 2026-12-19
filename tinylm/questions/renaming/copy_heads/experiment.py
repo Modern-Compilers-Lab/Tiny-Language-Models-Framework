@@ -21,7 +21,7 @@ from aziz_tracers import SEEDS, failure_probes, load_tracer, test_programs  # no
 PCTS = [0.5, 1, 10, 20, 30, 40, 50, 60, 70, 80]   # trained diversities (%)
 IMPLEMENTATIONS = ["reference", "legacy", "native"]
 # reference: Aziz's own outputs shipped in the repository (dry_framework_new/reference_results)
-# legacy:    his scripts (dry_framework_new/05_xai) re-run on his checkpoints and probe files
+# legacy:    their scripts (dry_framework_new/05_xai) re-run on their checkpoints and probe files
 # native:    TinyLM's copy_score / ablation_curve on the same checkpoints
 TOP_K, N_RANDOM_TOP, MAX_K, N_RANDOM_CUMULATIVE = 3, 50, 15, 10
 SPLIT_SEED = 0          # heads are ranked on half A of the programs, measured on half B
@@ -36,8 +36,7 @@ def run(pct, seed, implementation):
         folder = legacy.script_path(f"{DFN}/reference_results")
         if implementation == "legacy":
             if profile.smoke():
-                print("smoke: the legacy path needs Aziz's checkpoints; skipped")
-                return
+                raise profile.MissingAsset("smoke: the legacy path needs Aziz's checkpoints")
             folder = run_original_scripts(pct, seed)
         copy, ablation, cumulative = read_dfn_outputs(folder, pct, seed)
     tag = dict(pct=pct, seed=seed, implementation=implementation)

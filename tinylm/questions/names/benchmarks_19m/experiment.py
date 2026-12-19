@@ -1,6 +1,6 @@
-"""How do Zakaria's three ~19M small models (StarCoder, Llama, GPT-NeoX) score on his 7 benchmarks?
+"""How do Zakaria's three ~19M small models (StarCoder, Llama, GPT-NeoX) score on their 7 benchmarks?
 
-His benchmark suite (run.py benchmark prepare / evaluate, docs/benchmarks.md):
+Their benchmark suite (run.py benchmark prepare / evaluate, docs/benchmarks.md):
 CodeXGLUE py150 line completion, ClozeTest all and maxmin, BIFI repair, ManyTypes4Py type
 prediction, CRUXEval input and output prediction; each model evaluated directly on every
 prepared TEST example (ManyTypes4Py: on a reduced setting). See README.md.

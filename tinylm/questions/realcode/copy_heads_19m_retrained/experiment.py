@@ -13,6 +13,7 @@ _spec = importlib.util.spec_from_file_location("copy_heads_19m", _file)
 base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
 base.CHECKPOINTS = "retrained"
+base.ENGINE = Path(__file__).resolve().parent / "retrained_engine.py"     # see its first lines
 
 
 def run(seed):

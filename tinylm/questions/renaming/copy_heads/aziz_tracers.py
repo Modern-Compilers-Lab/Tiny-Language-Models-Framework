@@ -51,7 +51,7 @@ def models_device():
 
 
 def test_programs(pct, names, pool=EVAL_POOL):
-    """Aziz's test programs, regenerated with his own generator (byte-identical, gate G-D1):
+    """Aziz's test programs, regenerated with their own generator (byte-identical, gate G-D1):
     names="id" uses training names at pct%, names="ood" the unseen names of the same
     skeletons (row i of both is the same program). pool: EVAL_POOL or CURVE_POOL."""
     seed, size, used = pool
@@ -71,7 +71,7 @@ def failure_probes(probe_model, id_programs, ood_programs, n=2048, seed=0):
     program (it predicts a letter) and right on the original. At most n are kept (seeded).
     Returns (ood_probes, id_probes), aligned one to one.
     NOT identical to Aziz's build_copy_probes.py, which keeps one probe per failed program (its
-    first divergence in greedy generation); the legacy implementation uses his probe files.
+    first divergence in greedy generation); the legacy implementation uses their probe files.
     """
     from tinylm.interp.readouts import probe_logits
     ood = make_probes(ood_programs, TOKENIZER, "boundary")

@@ -1,7 +1,7 @@
 # StarCoder2-3B continued pre-training: HumanEval/MBPP under renaming (plain, halfvar, quartervar)
 
-Status: not complete (see Results).
-Block L5 of the TinyLM build.
+Status: done (11 Dec 2026): 20 of 20 model x benchmark cells (the base model scored once); R0
+almost exact (0 completions differ; 2 of 29,993 MBPP pass results differ for one model). Block L5 of the TinyLM build.
 Compute: 10 models x (HumanEval + MBPP), about 1.7 A100-hours per model (bf16,
 batch 24), about 17 A100-hours; one node (8 x A100-SXM4-80GB).
 
@@ -68,4 +68,34 @@ composed differently, so the smoke run checks wiring, not R0).
 
 ## Results
 
-Not complete yet.
+Run 11 Dec 2026 on the original machine (stored models, stored environment). Summary:
+`results/largescale/sc2_3b_benchmarks/2026-12-11_223819_summary/{check_against_stored,contrasts}.csv`.
+
+Reproduction (R0): every model gives the same completions as the stored scored files (0 of 5,084
+HumanEval and 0 of 29,993 MBPP rows differ, for each of the 10 models). The pass results are equal
+too, except 2 MBPP rows of quartervar seed 1337, where the completion is the same and the
+execution result differs (cause not checked). So R0 is not met exactly; `contrasts.csv` (tinylm)
+equals the stored one exactly except four MBPP quartervar contrasts: one_rand quartervar - plain
+and quartervar - halfvar (0.00007) and orig quartervar - plain and quartervar - halfvar (0.00035).
+The table below gives the tinylm values.
+
+Contrasts (task view, mean over 3 seeds, 95% paired bootstrap over tasks), MBPP:
+
+| condition | halfvar - plain | quartervar - plain | quartervar - halfvar |
+|---|---|---|---|
+| orig | -.0052 [-.0170, .0063] | +.0017 [-.0090, .0129] | +.0070 [-.0042, .0188] |
+| all_rand | +.0153 [.0059, .0252] | +.0178 [.0091, .0267] | +.0024 [-.0048, .0102] |
+| all_nat | -.0001 [-.0077, .0070] | +.0029 [-.0035, .0095] | +.0031 [-.0036, .0091] |
+| full | -.0469 [-.0622, -.0320] | -.0059 [-.0205, .0087] | +.0410 [.0275, .0560] |
+
+HumanEval (164 tasks): all_rand halfvar - plain +.0098 [-.0183, .0362], quartervar - plain
++.0252 [.0012, .0508]; all_nat +.0085 [-.0094, .0260] and +.0248 [.0061, .0447]; orig
+quartervar - plain +.0142 [-.0163, .0427].
+
+**Answer: partly.** By the rule above: on MBPP all_rand both arms are above plain with intervals
+above zero, and quartervar - plain on orig includes zero; but on MBPP all_nat neither arm is above
+plain (halfvar -.0001, quartervar +.0029, both intervals include zero). On full MBPP prompts
+halfvar costs 4.7 points against plain and quartervar does not (-.0059, interval includes zero).
+
+Limits: 3 seeds per arm, one base model; py150 not ported; the forgetting against the base model
+is computed in `pretrained/forgetting`, not here.

@@ -20,6 +20,7 @@ from tinylm import cli, profile, results  # noqa: E402
 SEEDS = [1337, 1338, 1339]
 ARMS = ["plain", "halfvar"]
 CHECKPOINTS = "stored"            # "stored" (R0) or "retrained" (realcode/train_19m, R1)
+ENGINE = "ablation_engine.py"     # the original script; copy_heads_19m_retrained sets its own wrapper
 
 
 def run(seed):
@@ -33,7 +34,7 @@ def run(seed):
                 shutil.copy(profile.path("extra19m_results") / f"full-{arm}-{seed}{suffix}", out)
     else:
         registry = write_registry(results.folder() / "registry.json", seed)
-        legacy19m.run_original("ablation_engine.py", [
+        legacy19m.run_original(ENGINE, [
             "--model", "small", "--registry", registry, "--seeds", seed, "--arms", *ARMS,
             "--eval-set", "original", "--device", "cuda", "--out", out], name="engine",
             folder="starcoder_paper_experiments")
@@ -53,9 +54,7 @@ def summarize():
     which = "smoke" if profile.smoke() else "latest"
     pooled = results.folder() / "predictions"                       # all seeds, then one reduction
     pooled.mkdir(exist_ok=True)
-    for folder in results.run_folders():
-        if folder.name.endswith("_smoke") != profile.smoke():
-            continue
+    for folder in results.cell_folders(smoke=profile.smoke()):
         for f in (folder / "predictions").glob("full-*-1[0-9][0-9][0-9].*"):   # full-<arm>-<seed>.json/.npz
             shutil.copy(f, pooled)
     legacy19m.run_original("ablation_score.py", ["--out", pooled], name="score", folder="starcoder_paper_experiments")

@@ -1,7 +1,10 @@
 # Positional encoding and tokenizer: do they change OOD tracing?
 
-Status: logs done (17 Dec); retrain running: alpha ALiBi/CL since 17 Dec 18:25, the
-other 5 alpha cells queued, the 6 beta cells on hold; no stored source (no checkpoints).
+Status: not complete (19 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: alpha
+ALiBi/CL, APE/CL, RoPE/CL, ALiBi/BBPE and ALiBi/SP done (17-19 Dec); alpha RPB/CL and beta
+ALiBi/CL, APE/CL and RoPE/CL running; beta RPB/CL, ALiBi/BBPE and ALiBi/SP not run yet
+(queued).
+No stored source (no checkpoints).
 Papers: TinyLM paper, Sec. "Ablation", tab:combined-ablation (alpha) and App.
 ap:ablation_extended tab:combined-ablation-extended (beta); the ICLR paper, App.
 C.3 / Table 3 (the alpha ID and UV columns). Inventory ids TL-O6, TL-O7, ICLR-10.
@@ -62,7 +65,7 @@ Smoke test (CPU, < 40 s): `python experiment.py --smoke --variant alibi_bbpe --l
 
 ## Results
 
-Source `logs` only (his `experiment_reboot/exp4_{alpha,beta}` evals, exp1 for ALiBi/CL): one
+Source `logs` only (their `experiment_reboot/exp4_{alpha,beta}` evals, exp1 for ALiBi/CL): one
 model per row (seed 1; beta RoPE base_seed 2), 1,024 programs per set, hard match in %. File:
 `results/tracing/positional_encoding_tokenizer/2026-12-17_161430_summary/table_combined_ablation.csv`.
 
@@ -106,17 +109,42 @@ Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv`, 84 rows tagged
   54.79; APE printed DCF 98.93 equals the log's ID, which suggests a column slip when the table
   was assembled). 6 are beta ALiBi/CL LS/DN/MO, where the logs have no value (stored values above
   equal the printed ones). ICLR Table 3: 8 MISMATCH (ALiBi, CL, APE, RoPE ID and UV).
-- retrain: NOT RUN yet (R2 comparisons pending).
+- retrain: see "Retrain" below (5 of 12 cells scored).
+
+Retrain (source `retrain`: TinyLM regenerates the 20M programs with their generator scripts and
+trains each variant once, seed 1; same 1,024 test programs per set; hard match in %):
+
+| language | variant | ID | LS | DN | MO | DCF | UV | run folder |
+|---|---|---|---|---|---|---|---|---|
+| alpha | ALiBi/CL | 99.71 | 56.35 | 0.00 | 0.00 | 93.07 | 1.56 | `2026-12-17_182522_variant-alibi_cl_language-alpha_source-retrain` |
+| alpha | APE/CL | 99.32 | 51.66 | 0.00 | 0.68 | 98.63 | 2.73 | `2026-12-18_011255_variant-ape_cl_language-alpha_source-retrain` |
+| alpha | RoPE/CL | 99.51 | 48.73 | 0.00 | 0.00 | 97.85 | 3.42 | `2026-12-18_130153_variant-rope_cl_language-alpha_source-retrain` |
+| alpha | ALiBi/BBPE | 99.61 | 53.71 | 0.00 | 0.00 | 81.64 | 2.25 | `2026-12-18_122559_variant-alibi_bbpe_language-alpha_source-retrain` |
+| alpha | ALiBi/SP | 99.51 | 50.78 | 0.00 | 0.00 | 86.91 | 4.10 | `2026-12-18_130646_variant-alibi_sp_language-alpha_source-retrain` |
+
+- Against the printed alpha rows: ID within 0.10 for all four. APE reproduces the printed row
+  (ID 99.32 and MO 0.68 exactly, LS -0.29, DCF -0.30, UV +0.68), which no source log does (the log
+  has MO 15.43). RoPE is within 0.4 of the printed ID, LS, MO and UV (UV 3.42 vs printed 3.32;
+  the log has 12.40), DCF +2.54. ALiBi/CL and ALiBi/BBPE are within 2 points on ID, DN, MO, DCF
+  and UV; their LS is the test that does not reproduce: ALiBi/CL 56.35 vs printed 63.48 (log
+  54.79; `tracing/ood_variants` retrain of the same configuration 58.59), ALiBi/BBPE 53.71 vs
+  printed 43.46 (= log). ALiBi/SP is within 1.5 points of the printed row (= log) on ID, DN, MO,
+  DCF and UV, and LS 50.78 vs 57.91. With one seed per variant, LS differences of this size are
+  not resolved.
+- On the five retrained alpha variants the confirm condition holds: DN 0.00, MO at most 0.68, UV at
+  most 4.10.
+- RoPE must be decoded as the original evaluation does: with a 512-token window, re-read every
+  step (see Notes). The first scoring of the same RoPE model with a KV cache past position 511
+  (`2026-12-18_013155_...` and `2026-12-18_122808_...`) gave ID 83.01, LS 15.04, DCF 60.55: do not use
+  those two folders.
+- Alpha RPB/CL and the six beta cells: running or queued; not part of this answer yet.
 
 Limits:
 - One run per variant, no seeds or intervals; the only model-level check is the log reading.
-- Retrains: alpha ALiBi/CL started 17 Dec 18:25 (run folder
-  `2026-12-17_182522_variant-alibi_cl_language-alpha_source-retrain`, building its data at the
-  time of writing); APE, RoPE, RPB, BBPE, SP alpha are queued after it (`tp_queue/queue_retrain2.txt`);
-  the 6 beta cells are on hold (`hold_after_priorities_20261217.txt`). The folder
-  `2026-12-15_081008_..._alibi_cl_..._retrain` says "running" but has no live process and no
-  output; it is an abandoned start, not a result.
-- No stored source: his PE checkpoints are not available, so only his logs are read.
+- Retrains: one seed per variant, so differences of a few points (LS above all) cannot be told
+  from seed variation. The folder `2026-12-15_081008_..._alibi_cl_..._retrain` has no output; it is
+  an abandoned start, not a result.
+- No stored source: their PE checkpoints are not available, so only their logs are read.
 - The older `the_great_ablation` runs (sources `logs_ablation1..5`, older alpha_0_OOD test files)
   match no printed row and score UV 0.00 everywhere; they reach MO up to 72.95 (beta RPB, run 2)
   and DN up to 6.15 (alpha RPB, run 3). They are not used for the answer.
@@ -142,8 +170,9 @@ Limits:
   training and eval script uses n_embd = 384, 12 layers, 16 heads. TinyLM follows the code.
 - Ibrahim's BBPE tokenizer script trains on `data/test.txt` (its `__main__`); the shipped
   `bpe_tokenizer.json` is used as is.
-- APE past its 512 learned positions: `TinyTracer.generate_greedy` now does what the original
-  `optimus_eval.py` (APE_CL) does: no KV cache, re-read the last 512 tokens with positions 0..511
-  each step (tests/test_models.py::test_ape_generation_left_padding_and_sliding_window). APE
-  positions also skip left padding, as the original's right-padded windows. SP needs the
+- Generation past 512 tokens: for APE, RoPE and RPB, scoring (`evaluate.greedy_generate`) and
+  `TinyTracer.generate_greedy` do what the original `optimus_eval.py` of APE_CL, ROPE_CL and RPB_CL
+  does: no KV cache, re-read the last 512 tokens with positions 0..511 each step
+  (tests/test_models.py::test_ape_generation_left_padding_and_sliding_window). APE positions also
+  skip left padding, as the original's right-padded windows. ALiBi keeps the KV cache. SP needs the
   `sentencepiece` package (installed in the original machine's py310_env, not in mybase).

@@ -28,7 +28,7 @@ Ibrahim's script has no seed option: worker w of batch b seeds `random.seed(4546
 so seed=454647 (the default) is the published stream. Seeds closer than b*P apart share worker
 streams; use seeds at least 1_000_000 apart.
 Aziz's script takes the skeleton seed as an argument (454647 train, 909091 test, 8675309471923
-for the 10240 evaluation pool); naming always uses his fixed SEED_NAMING.
+for the 10240 evaluation pool); naming always uses their fixed SEED_NAMING.
 
 Run statistics (error counts, size distributions, printed lines) are attached as
 `dataset.meta` (saved by Dataset.save as meta.json).

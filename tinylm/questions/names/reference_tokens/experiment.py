@@ -18,6 +18,10 @@ B = runner.BASELINE
 # Adapter training files: multilang arms (10_multilang_data) and CodeParrot arms (9_adapt).
 ADAPT = {"none": None, "handles": "handles", "random": "random", "mixed": "mixed",
          "matched3": "matched3", "mplain": "plain", "halfvar": "codeparrot-halfvar", "plain": "codeparrot"}
+# Not adapted but trained from scratch on reference tokens (8_slots_data + 5_train_variant ARM=slots|slotsall):
+# half of the variables of each function (slots), or all of them (slotsall). They have no source model, so
+# their cells exist for the baseline only.
+TRAINED = {"trained-slots": f"{B}-slots-s2", "trained-slotsall": f"{B}-slotsall-s2"}
 SLOTS = {"handles", "mixed", "matched3"}                    # adapt.py --slots (adds the tokens)
 SOURCES = [B, f"{B}-halfvar-s2"]
 EXPERIMENTS = ["crosslang", "gate"]
@@ -25,11 +29,15 @@ EXPERIMENTS = ["crosslang", "gate"]
 
 def run(source, adapter, experiment):
     if experiment == "gate" and adapter != "none":
-        print("gate reads the models as they are (his 12_gate on unadapted models); skipped")
+        print("gate reads the models as they are (their 12_gate on unadapted models); skipped")
         return
-    model = runner.model_source(source)
-    if adapter != "none":
-        model = _adapted(source, adapter)
+    if adapter in TRAINED and source != B:
+        print(f"{adapter} is a model of its own, read once, with --source {B}; skipped")
+        return
+    if adapter in TRAINED:
+        model = runner.model_source(TRAINED[adapter])
+    else:
+        model = runner.model_source(source) if adapter == "none" else _adapted(source, adapter)
     small = profile.smoke()
     out = results.folder() / experiment
     script = "crosslang.py" if experiment == "crosslang" else "gate.py"
@@ -43,7 +51,7 @@ def run(source, adapter, experiment):
 
 
 def _adapted(source, adapter):
-    """His 9_adapt for one arm; the training file is built first if missing (10_multilang_data)."""
+    """Their 9_adapt for one arm; the training file is built first if missing (10_multilang_data)."""
     data = runner.work() / "datasets"
     arm = ADAPT[adapter]
     if arm.startswith("codeparrot"):
@@ -70,6 +78,6 @@ def summarize():
 
 
 if __name__ == "__main__":
-    cli(run, grid=dict(source=SOURCES, adapter=list(ADAPT), experiment=EXPERIMENTS),
+    cli(run, grid=dict(source=SOURCES, adapter=[*ADAPT, *TRAINED], experiment=EXPERIMENTS),
         summarize=summarize, renamed={"analysis": "experiment"},
         resources=dict(gpus=1, hours=3, cpus=4, memory="32G"))

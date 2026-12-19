@@ -1,10 +1,10 @@
-"""Build Zakaria's ~19M training sets and train every model his analyses use.
+"""Build Zakaria's ~19M training sets and train every model their analyses use.
 
-One cell per step of his hpc pipeline, with his commands unchanged: 1_data (CodeParrot-clean,
+One cell per step of their hpc pipeline, with their commands unchanged: 1_data (CodeParrot-clean,
 packed), 3_inputs (evaluation corpus, lexicon, ClozeTest cache), the treated training sets
-(transform halfvar, 8_slots_data, 13_name_conditions), the corpora of his small presets
+(transform halfvar, 8_slots_data, 13_name_conditions), the corpora of their small presets
 (CodeSearchNet, The Vault) and one training run per model of runner.MODELS (2_train /
-5_train_variant). Steps whose output exists are skipped, as in his scripts. See README.md.
+5_train_variant). Steps whose output exists are skipped, as in their scripts. See README.md.
 """
 import sys
 from pathlib import Path
@@ -78,7 +78,7 @@ def _pack(data, packed, tok, cpus, job):
 
 def _slots_tokenizer(datasets):
     folder = datasets / "tokenizer-slots"
-    if not (folder / "tokenizer.json").exists():           # his 8_slots_data first step
+    if not (folder / "tokenizer.json").exists():           # their 8_slots_data first step
         base = profile.path("smoke_tokenizer") if profile.smoke() else "bigcode/tiny_starcoder_py"
         code = (f"import sys; sys.path.insert(0, {str(runner.repo() / X)!r}); import slots; "
                 f"slots.tokenizer_with_slots({str(base)!r}, {str(folder)!r})")

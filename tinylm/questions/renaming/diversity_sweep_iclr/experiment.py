@@ -21,7 +21,7 @@ from aziz_tracers import CURVE_POOL, SEEDS, load_tracer, test_programs  # noqa: 
 PCTS = [0.5, 1, 10, 20, 40, 70]
 SHARDS = range(24)                       # one checkpoint per 1M training snippets
 IMPLEMENTATIONS = ["legacy", "native"]
-# legacy: his eval_checkpoint.py in "curve" mode, unchanged
+# legacy: their eval_checkpoint.py in "curve" mode, unchanged
 # native: tinylm.evaluate.trace_exact_match(definition="dry")
 DFN = "originals/dry_framework_new"
 
@@ -30,8 +30,7 @@ def run(pct, seed, implementation):
     shards = [23] if profile.smoke() else SHARDS
     if implementation == "legacy":
         if profile.smoke():
-            print("smoke: the legacy path needs Aziz's checkpoints; skipped")
-            return
+            raise profile.MissingAsset("smoke: the legacy path needs Aziz's checkpoints")
         for shard in shards:
             d = run_original_script(pct, seed, shard)
             results.add("curve.csv", pct=pct, seed=seed, shard=shard, implementation=implementation,

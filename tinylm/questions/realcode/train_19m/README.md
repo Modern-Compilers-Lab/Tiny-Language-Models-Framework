@@ -21,7 +21,7 @@ results (seed means within 2 SE or 0.02, same signs).
 - Data: codeparrot-clean (asset `codeparrot_clean`, the Hugging Face snapshot with
   `file-*.json.gz`, 54 shards). The October token streams were deleted after training (only
   `runs/data/<seed>/paired.json` remains), so they are rebuilt by the original worker
-  `starcoder_renaming/renaming/lib/prep.py` (`process_file`, unchanged) in the same order as
+  `lib/prep.py` (`process_file`, unchanged; in `originals/other_models/experiments/robustness_to_variable_renaming/`) in the same order as
   `strict.py prepare_starcoder`: every document kept (SUBSET_MOD 1), 1 in 512 to validation,
   renaming key = seed, treatments `halfvar` (p = 0.5) and `rename` (every local); per-shard parts
   merged in file order. `strict.py prep-star` itself is not called: it writes into the October
@@ -44,7 +44,8 @@ results (seed means within 2 SE or 0.02, same signs).
 
 ## How to run it
 
-On the cluster (A100), profile with `codeparrot_clean`, `starcoder_renaming`, `starcoder19m_runs`:
+On the cluster (A100), profile with `codeparrot_clean` (the models need nothing else; with `starcoder19m_runs`, the summary
+also compares the final losses with the October runs):
 
     python experiment.py --all --on cluster
     python experiment.py --summarize

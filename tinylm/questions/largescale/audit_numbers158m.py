@@ -68,7 +68,7 @@ def summary_folder(question):
 
 
 def cell_folder(question, **cell):
-    hits = [f for f in folders(question) if not f.name.endswith(("_smoke", "_summary"))
+    hits = [f for f in folders(question) if not f.name.endswith(("_smoke", "_summary", "_summary-smoke"))
             and all(json.loads((f / "config.json").read_text())["cell"].get(k) == v for k, v in cell.items())]
     return hits[-1]
 

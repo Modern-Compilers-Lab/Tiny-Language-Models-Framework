@@ -1,7 +1,7 @@
-# Zakaria's paper suite on his 19M StarCoder models
+# Zakaria's paper suite on their 19M StarCoder models
 
 Status: run on four StarCoder models (17-18 Dec 2026). Papers: Zakaria's port of the ICLR paper's protocols
-(Sec. 4.5, App. D.5, E.2) to his own models; our printed numbers are at 158M/19M on other models,
+(Sec. 4.5, App. D.5, E.2) to their own models; our printed numbers are at 158M/19M on other models,
 so nothing here is a printed number. Compute: 10 entries x 4 models,
 about 10-30 A100 minutes each ("bench" peaks near 18 GiB), about 15 A100-hours on the cluster.
 
@@ -20,13 +20,13 @@ heads; forced attention at k = 12 repairs most failures; halfvar retains more on
 
 - Models: `starcoder-codeparrot-lr3e-4` (plain, seeds 2 and 3) and `...-halfvar-s2/-s3`
   (names/models_19m).
-- Inputs: his evaluation corpus and lexicon of the baseline (`experiments/starcoder-codeparrot-
+- Inputs: their evaluation corpus and lexicon of the baseline (`experiments/starcoder-codeparrot-
   lr3e-4/{corpus,lexicon}`), budgets of `paper.json` (n = 2000 functions, max_len 320, kmax 15,
   10 random sets, 50 at k = 3, ks 3 and 12, seed 0, rename seed 564, split seed 0).
-- Entries (his hpc/4_experiments.sbatch, `run.py experiment suite --entries E`): `fig7a` copy
+- Entries (their hpc/4_experiments.sbatch, `run.py experiment suite --entries E`): `fig7a` copy
   score, `zero` and `mean` ablation, `force` (Table 6), `firsterror`, `idrep`, `bench` (misuse
   localization + cloze), `comp` (non-identifier next token), `vm` (misuse detection); and
-  `mechanistic` = copyscore, meanablate, force, firsterror in one run per model, which his
+  `mechanistic` = copyscore, meanablate, force, firsterror in one run per model, which their
   `report.py` reduces to mean and sample SD over training seeds by arm (`summary.csv`,
   `curves.csv`).
 
@@ -35,9 +35,9 @@ heads; forced attention at k = 12 repairs most failures; halfvar retains more on
 - Confirmed if, in both seeds, top-3 mean ablation lowers OOD first-token accuracy by more than
   the random sets' mean + 2 SD, forced attention at k = 12 repairs at least half of the failures,
   and halfvar retention at N = 8 exceeds plain on idrep and misuse.
-- Match: his own outputs are the reference. `all_numbers.csv` holds report.py's summary rows
-  (arm, metric, mean, sample_sd, n_seeds) and every scalar of every entry; he confirms it against
-  his runs (R1 rule: seed means within 2 SE or 0.02, verdicts unchanged).
+- Match: their own outputs are the reference. `all_numbers.csv` holds report.py's summary rows
+  (arm, metric, mean, sample_sd, n_seeds) and every scalar of every entry; they confirm it against
+  their runs (R1 rule: seed means within 2 SE or 0.02, verdicts unchanged).
 
 ## How to run it
 
@@ -46,7 +46,7 @@ On the cluster (A100, 24 GB or more), after names/models_19m:
     python experiment.py --all --on cluster
     python experiment.py --summarize     # report_summary.csv, report_curves.csv, all_numbers.csv
 
-Smoke test (CPU, tiny fixture model, toy budgets of his toy.py, about 20 s per cell):
+Smoke test (CPU, tiny fixture model, toy budgets of their toy.py, about 20 s per cell):
 `python experiment.py --smoke --model starcoder-codeparrot-lr3e-4 --experiment fig7a`.
 
 ## Results
@@ -81,5 +81,5 @@ items right on the original names that stay right after 8 renames.
 
 ## Notes
 
-- 2026-12-11: native port pending; his code runs unchanged (`tinylm.legacy.run`, SHA-256 in each
+- 2026-12-11: native port pending; their code runs unchanged (`tinylm.legacy.run`, SHA-256 in each
   run's config.json).

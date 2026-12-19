@@ -211,6 +211,15 @@ def test_read_uses_the_latest_finished_run_and_never_summaries_or_smoke(machine)
     assert read(which="all", include_failed=True) == [1, 2, 4]
 
 
+def test_cell_folders_are_chosen_by_label_not_by_folder_name(machine):
+    import pandas as pd
+    for value, label in [(1, None), (2, "smoke"), (3, "summary"), (4, "summary-smoke")]:
+        in_run(machine, {"a": value} if value < 3 else {}, lambda: results.add("r.csv", v=value), label=label)
+    values = lambda **k: [pd.read_csv(f / "r.csv").v[0] for f in results.cell_folders("t/q", **k)]  # noqa: E731
+    assert values() == [1]
+    assert values(smoke=True) == [2]
+
+
 # ------------------------------------------------------------------ store
 CALLS = []
 

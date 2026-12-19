@@ -1,6 +1,6 @@
 # BPE tracers: is the name ending still where renamed traces break?
 
-Status: planned (smoke-tested; `reference` gives 56-66% and 4-10% as printed). Papers: the ICLR
+Status: done (16 Dec 2026): all 8 cells, stored values and stored checkpoints scored again; both give the printed 56-66% and 4-10%. Papers: the ICLR
 paper, App. E.4, BPE-4096 tracing models; inventory id ICLR-11.
 Compute: teacher-forced scoring of 2 x 2,048 traces per checkpoint, about 5 A100-minutes, 4
 checkpoints (plus extracting each from a 2.4 GB archive); reference, seconds.

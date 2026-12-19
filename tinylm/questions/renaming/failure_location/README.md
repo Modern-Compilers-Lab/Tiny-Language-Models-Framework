@@ -29,9 +29,9 @@ keeps writing letters instead of the delimiter (for example '=') after an unseen
   a letter and the expected token is not (the name should have ended). Per model and set: n,
   failures, analysed, `pct_name_end`. Sec. 4.2 pools the three seeds weighted by `analysed`.
 - Implementations: `reference` reads Aziz's `failures_summary.csv`
-  (`tinylm/originals/dry_framework_new/reference_results`); `legacy` re-runs his
+  (`tinylm/originals/dry_framework_new/reference_results`); `legacy` re-runs their
   `03_evaluation/eval_checkpoint.py` and `04_behavioral/failure_analysis.py` (needs
-  `aziz_data`, his test files `10240_*_snippets_test_ID.txt` and `10240_snippets_test_OOD.txt`);
+  `aziz_data`, their test files `10240_*_snippets_test_ID.txt` and `10240_snippets_test_OOD.txt`);
   `native` uses `tinylm.evaluate.trace_exact_match(definition="dry")` on the regenerated
   programs and applies the rule above (`first_divergence` in experiment.py).
 

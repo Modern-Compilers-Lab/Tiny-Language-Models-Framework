@@ -42,7 +42,7 @@ repairs fewer: part of the repair is a generic end-of-name cue, part needs the m
   delimiters (mean over the 3 heads).
 - Implementations: `reference` reads Aziz's outputs: Table 5 from
   `tinylm/originals/dry_framework_new/reference_results/force_all.csv`, Table 5b and the attention
-  groups from his per-probe T1 CSVs `followup_T1/t1_pct*_seed*_probes.csv` (asset `aziz_t1t2`;
+  groups from their per-probe T1 CSVs `followup_T1/t1_pct*_seed*_probes.csv` (asset `aziz_t1t2`;
   on the original machine .../paper/XAI/paper). `legacy` re-runs `05_xai/force_heads.py` and Aziz's
   `followup_t1_probe_overlap.py` unchanged. `native` uses
   `tinylm.interp.methods.forced_attention.forced_attention` and `copy_score.copy_scores`.

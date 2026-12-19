@@ -22,9 +22,9 @@ Reproduces aziz_t1t2/followup_t2_trace_interventions.py (Aziz; conditions, oracl
 bookkeeping `Track`, generation loop `generate`, scoring and CSV columns of `main`) with its
 originals/dry_framework_new/common/eval_harness.py decoding (greedy, KV cache, sliding window
 of block_size keys, MAX_GEN_TOKENS 4096) and 05_xai/ablate_heads.py `draw_random`. The forced
-and ablated heads go through tinylm.models.hooks (Decoder, SetPattern, Zero) instead of his
-hand-written attention. Not reproduced: his default bf16 autocast on CUDA (`--no-amp` off);
-TinyLM runs fp32, so per-program results equal his `--no-amp` runs.
+and ablated heads go through tinylm.models.hooks (Decoder, SetPattern, Zero) instead of their
+hand-written attention. Not reproduced: their default bf16 autocast on CUDA (`--no-amp` off);
+TinyLM runs fp32, so per-program results equal their `--no-amp` runs.
 
     table = trace_interventions(model, programs, selected=[(9, 15), (9, 12), (9, 13)])
     table = run_trace_interventions("shard023.pt", "10240_snippets_test_OOD.txt",
@@ -224,7 +224,7 @@ def generate_traces(model, programs, tokenizer=None, ablate=(), force=(), on_err
             for i in bad:
                 tracks[i].n_forced += 1
             dec.rollback(start)                      # rows are independent: rerunning the step
-            targets = bad                            # forcing only `bad` = his per-row merge
+            targets = bad                            # forcing only `bad` = their per-row merge
         edits = zero + (forced(targets) if targets else [])
         logits = dec.forward(token.view(-1, 1), None, edits)[:, -1]
     G = torch.stack(gen, dim=1).tolist()
@@ -342,8 +342,8 @@ def run_trace_interventions(checkpoint_path, test_file, heads=None, copy_summary
     """One call, with followup_t2's CLI defaults (rows 5120..10239, batch 128, top-3 heads,
     3 random draws seeded by crc32("t2|pct|seed"), window = block_size). Heads come from
     `heads` ("L9H15 L9H12 L9H13" or a list) or from `copy_summary` with pct and seed (strings
-    as on his command line: pct "0.5", seed "2345"). With out_dir, writes one CSV per condition
-    named as his: t2_pct{pct}_seed{seed}_{condition}.csv. Returns the full DataFrame.
+    as on their command line: pct "0.5", seed "2345"). With out_dir, writes one CSV per condition
+    named as their: t2_pct{pct}_seed{seed}_{condition}.csv. Returns the full DataFrame.
 
     Example:
         table = run_trace_interventions(ckpt, "10240_snippets_test_OOD.txt", pct="1",

@@ -34,7 +34,7 @@ random cannot use the cue a name gives about its variable's role.
     `accuracy_nonident_renamed`, `retention_nonident_renamed`, and per token kind);
   - `misuse-detection`: two-way decision, original function vs the same function with one use
     of a variable replaced by another local (`vm_detection_accuracy`, at N = 0, 1, 4, 8).
-- Settings: n = 2000 functions, 320-token window, batch 16 (his defaults).
+- Settings: n = 2000 functions, 320-token window, batch 16 (their defaults).
 
 ## How the results answer the question
 
@@ -46,6 +46,10 @@ random cannot use the cue a name gives about its variable's role.
   matched). The printed numbers stay unmapped in `papers/iclr2027/numbers_realcode19m.csv`.
 
 ## How to run it
+
+**What a fresh clone cannot run.** The stored evaluation set and the stored models are not published, so without them the cells are
+skipped and the numbers below cannot be recomputed. To run the same measurements on your own models, use
+`names/paper_suite`: its code is in this repository and `names/models_19m` builds its evaluation set and its models.
 
 On the cluster (A100), profile with `starcoder19m_runs`, `starcoder19m_eval_corpus` and `other_models_code`:
 

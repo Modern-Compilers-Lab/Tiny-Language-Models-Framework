@@ -1,12 +1,12 @@
 """Shared by the names/ questions: run Zakaria's `other_models` code unchanged and read its results.
 
 Zakaria's code is in originals/other_models (or in the folder named by the profile path
-"other_models_code"). It is never edited and never re-implemented here: every step calls his
-command line (`run.py ...`, or one of his experiment scripts) through `tinylm.legacy.run`, which
+"other_models_code"). It is never edited and never re-implemented here: every step calls their
+command line (`run.py ...`, or one of their experiment scripts) through `tinylm.legacy.run`, which
 records the script, its arguments and its SHA-256 in the run's config.json. Native TinyLM ports
 of these protocols are pending; each question's README says so.
 
-His outputs go to a working folder laid out like his om_runs folder (hpc/common.sh), profile path
+Their outputs go to a working folder laid out like their om_runs folder (hpc/common.sh), profile path
 "other_models_work":
 
     datasets/codeparrot/{data/codeparrot.jsonl, packed/}       training corpora, one per condition
@@ -16,7 +16,7 @@ His outputs go to a working folder laid out like his om_runs folder (hpc/common.
     experiments/starcoder-codeparrot-lr3e-4/{corpus,lexicon}    inputs shared by every analysis
 
     from runner import MODELS, experiment, flat
-    out = experiment("pointer", "starcoder-codeparrot-lr3e-4")      # his 6_model_experiments task 0
+    out = experiment("pointer", "starcoder-codeparrot-lr3e-4")      # their 6_model_experiments task 0
     rows = flat(out / "results/pointer.json")                         # one row per number
 """
 import json
@@ -25,9 +25,9 @@ from pathlib import Path
 
 from tinylm import legacy, profile, runs
 
-BASELINE = "starcoder-codeparrot-lr3e-4"     # his baseline; its corpus and lexicon serve every analysis
+BASELINE = "starcoder-codeparrot-lr3e-4"     # their baseline; its corpus and lexicon serve every analysis
 
-# Every model Zakaria's hpc scripts train, named as his scripts name them
+# Every model Zakaria's hpc scripts train, named as their scripts name them
 # (2_train: <NAME>; 5_train_variant: <VARIANT><-ARM>-s<SEED>). A name is the name of a trained model, not a
 # setting: architecture, training corpus, learning rate, changes to the variable names, training seed.
 # `data` is the training set
@@ -57,7 +57,7 @@ MODELS = {
     "gpt_neox-small-s2": dict(recipe="gpt_neox-small", data="thevault", seed=2, arch="gpt_neox"),
 }
 
-# Toy-sized options for --smoke runs of his analyses (the values of his toy.py).
+# Toy-sized options for --smoke runs of their analyses (the values of their toy.py).
 SMOKE_OPTIONS = ["--n", "40", "--limit", "8", "--kmax", "2", "--ks", "1,2", "--receivers", "2",
                  "--item-filter", "wrong", "--max-items", "6", "--weight-tokens", "40",
                  "--weight-queries", "3", "--qk-heads", "2", "--qk-items", "6", "--steer-alphas", "1",
@@ -66,14 +66,14 @@ SMOKE_OPTIONS = ["--n", "40", "--limit", "8", "--kmax", "2", "--ks", "1,2", "--r
 
 # ---------------------------------------------------------------------- locations
 def repo():
-    """His code: the copy in this repository, unless the profile names another one."""
+    """Their code: the copy in this repository, unless the profile names another one."""
     if profile.has("other_models_code"):
         return profile.path("other_models_code")
     return Path(__file__).resolve().parents[2] / "originals/other_models"
 
 
 def work():
-    """His working folder. Smoke runs only ever use the small copy that smoke_fixtures.py builds."""
+    """Their working folder. Smoke runs only ever use the small copy that smoke_fixtures.py builds."""
     folder = profile.path("other_models_work")
     if profile.smoke() and not (folder / "SMOKE_FIXTURE").exists():
         raise profile.MissingAsset(f"smoke runs need the fixtures, and {folder} holds real data. Run "
@@ -82,7 +82,7 @@ def work():
 
 
 def model_dir(name):
-    """The trained model folder (his run folder, with model/ inside)."""
+    """The trained model folder (their run folder, with model/ inside)."""
     return work() / "models" / name
 
 
@@ -95,7 +95,7 @@ def lexicon():
 
 
 def arm_of(name):
-    """The training condition label he records with --arm (plain, halfvar, names-random, ...)."""
+    """The training condition label they record with --arm (plain, halfvar, names-random, ...)."""
     data = MODELS[name]["data"] if name in MODELS else "codeparrot"
     return "plain" if data in ("codeparrot", "codesearchnet", "thevault") else data.replace("codeparrot-", "")
 
@@ -105,7 +105,7 @@ def device():
 
 
 def environment():
-    """Environment of his child processes: hash seed 0, offline hub, his paths file pointing to work()."""
+    """Environment of their child processes: hash seed 0, offline hub, their paths file pointing to work()."""
     paths = runs.require_current().path("other_models_paths.json")
     paths.write_text(json.dumps({k: str(work() / k) for k in ("datasets", "models", "benchmarks", "experiments")}))
     env = dict(PYTHONHASHSEED="0", OTHER_MODELS_PATHS=str(paths), TOKENIZERS_PARALLELISM="false",
@@ -115,14 +115,14 @@ def environment():
     return env
 
 
-# ---------------------------------------------------------------------- calling his code
+# ---------------------------------------------------------------------- calling their code
 def cli(*args, name=None):
-    """`python originals/other_models/run.py ARGS` (his command line), unchanged."""
+    """`python originals/other_models/run.py ARGS` (their command line), unchanged."""
     return legacy.run(repo() / "run.py", args=[str(a) for a in args], env=environment(), name=name)
 
 
 def script(file, *args, name=None):
-    """One of his experiment scripts directly, as his hpc/*.sbatch files call it."""
+    """One of their experiment scripts directly, as their hpc/*.sbatch files call it."""
     path = repo() / "experiments/robustness_to_variable_renaming" / file
     return legacy.run(path, args=[str(a) for a in args], env=environment(), name=name)
 
@@ -130,8 +130,8 @@ def script(file, *args, name=None):
 def experiment(module, model, extra=(), entries=None, arm=None, seed=None, tag=None):
     """One analysis of one model, as hpc/6_model_experiments.sbatch runs it.
 
-    module   a module of his run.py (pointer, conflict, qkov, ...) or "suite" (with entries)
-    Returns the output folder (his --run), which holds results/<module>.json.
+    module   a module of their run.py (pointer, conflict, qkov, ...) or "suite" (with entries)
+    Returns the output folder (their --run), which holds results/<module>.json.
     """
     spec = MODELS.get(model, {})
     common = ["--config", repo() / "experiments/robustness_to_variable_renaming/paper.json",
@@ -149,7 +149,7 @@ def experiment(module, model, extra=(), entries=None, arm=None, seed=None, tag=N
 
 
 def model_source(model):
-    """--model for his scripts: a trained model folder, or a path given directly."""
+    """--model for their scripts: a trained model folder, or a path given directly."""
     path = Path(model)
     if path.is_absolute():
         return path
@@ -159,7 +159,7 @@ def model_source(model):
     return folder / "model"
 
 
-# ---------------------------------------------------------------------- reading his results
+# ---------------------------------------------------------------------- reading their results
 def flat(path, skip=("decisions", "items", "per_item", "events")):
     """Every scalar of a result JSON as rows {metric: "a.b.c", value: x}; long lists are skipped."""
     doc = json.loads(Path(path).read_text()) if not isinstance(path, dict) else path
@@ -202,7 +202,7 @@ def save_all_numbers(table, index=("model", "arm", "training_seed"), filename="a
 
 
 def smoke_recipe(recipe, out):
-    """A tiny copy of one of his recipes, for --smoke training on CPU (same trainer, tiny sizes)."""
+    """A tiny copy of one of their recipes, for --smoke training on CPU (same trainer, tiny sizes)."""
     doc = json.loads((repo() / "configs" / f"{recipe}.json").read_text())
     doc.update(steps=2, batch_size=2, micro_batch=1, max_len=64, warmup=0, save_every=1000,
                eval_blocks=0, device="cpu", precision="float32", threads=1,
@@ -215,7 +215,7 @@ def smoke_recipe(recipe, out):
 
 # ---------------------------------------------------------------------- one cell, one summary
 def run_module(model, module, extra=(), smoke_extra=(), result=None, **labels):
-    """Run one of his mechanistic modules on one model and keep every scalar as <module>.csv."""
+    """Run one of their mechanistic modules on one model and keep every scalar as <module>.csv."""
     out = experiment(module, model, extra=[*extra, *(smoke_extra if profile.smoke() else ())])
     path = out / "results" / (result or f"{module}.json")
     return save_flat(f"{module}.csv", path, model=model, arm=arm_of(model),
@@ -230,9 +230,13 @@ def read_all(filenames):
     tables = []
     for name in filenames:
         try:
-            tables.append(results.read(name, which=which).rename(columns={"analysis": "experiment"}))   # its older name
+            table = results.read(name, which=which)
         except FileNotFoundError:
-            pass
+            continue
+        if "analysis" in table:             # the older name of the column; old and new runs can be read together
+            old = table.pop("analysis")
+            table["experiment"] = table["experiment"].fillna(old) if "experiment" in table else old
+        tables.append(table)
     if not tables:
         raise results.NoRuns(f"none of {list(filenames)} exists yet: run the cells first")
     return pd.concat(tables, ignore_index=True)

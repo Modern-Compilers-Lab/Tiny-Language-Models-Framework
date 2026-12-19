@@ -500,7 +500,7 @@ class Fresh(NamePolicy):
     """A name never given before, anywhere in the corpus: the renaming library's FreshNames.
 
     Reproduces lib/corpus.py FreshNames.next(u) (used by rename_document_halfvar for the
-    ICLR StarCoder corpora) and Zakaria's `random` condition (key = his seed). The length
+    ICLR StarCoder corpora) and Zakaria's `random` condition (key = their seed). The length
     (5 to 8 letters, weights 10/30/35/25%) is chosen by a float u: context["u"] when the caller
     passes one (the library spends one draw of the document stream per name), else self.rng.
     For each length, a counter runs through [0, 26**L) and a keyed shuffle turns it into a

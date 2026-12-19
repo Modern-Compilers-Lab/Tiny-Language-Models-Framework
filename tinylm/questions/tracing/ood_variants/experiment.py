@@ -19,8 +19,8 @@ import tinylm_tracers as tl  # noqa: E402
 LANGUAGES = ["alpha", "beta"]
 SOURCES = ["logs", "stored", "retrain"]
 # logs:    hard/soft accuracy printed by Ibrahim's eval.py (asset ibrahim_logs)
-# stored:  his experiment_reboot/exp1_{language} best-model.pth re-scored on his test files
-# retrain: his RQ1 generators and recipe, retrained by TinyLM (cluster)
+# stored:  their experiment_reboot/exp1_{language} best-model.pth re-scored on their test files
+# retrain: their RQ1 generators and recipe, retrained by TinyLM (cluster)
 N_PROGRAMS = 20_000_000                  # the "20m" training set (alpha_0.X/20m)
 SNAPSHOTS = 10                           # exp1: eval_interval = max_iters / 10
 CHECKPOINT = "experiment_reboot/exp1_{language}/checkpoints1/best-model.pth"  # under ibrahim_checkpoints (checked on the original machine)
@@ -34,8 +34,7 @@ def run(language, source):
         return read_logs(language)
     if source == "stored":
         if profile.smoke():
-            print("smoke: the stored path needs Ibrahim's checkpoints and test files; skipped")
-            return
+            raise profile.MissingAsset("smoke: the stored path needs Ibrahim's checkpoints and test files")
         model = tl.load_checkpoint(profile.path("ibrahim_checkpoints") / CHECKPOINT.format(language=language))
         sets = {k: tinypy.read_trace_file(profile.path("ibrahim_datasets") / tl.stored_test_file(language, k, "20m"))
                 for k in tl.TEST_SETS}
@@ -52,8 +51,7 @@ def run(language, source):
 def read_logs(language):
     root = profile.path("ibrahim_logs") / LOGS
     if not root.exists():
-        print(f"ibrahim_logs not available here ({root}); run on the original machine")
-        return
+        raise profile.MissingAsset(f"ibrahim_logs not available here ({root}); run on the original machine")
     # exp1_{language} only (the base model; exp3/exp4 are nesting_depth and the PE ablation);
     # test = paper key (tl.LOG_TESTS), a hard of 0 stays 0 (was None before 17 Dec)
     rows = [tl.log_row(log, language=language, source="logs")

@@ -1,7 +1,7 @@
 # Short names: why the tracing model fails at the name ending
 
-Status: scorer checked against the printed scorer on the stored models (17 Dec; see
-"Validation"); TinyLM retrains at the printed length not run yet. Papers: the ICLR
+Status: reproduced (18 Dec 2026) by training the printed models again with the original trainer and data. Training
+with the TinyLM trainer was done only on a sixth of the data (4M programs), which is not a replication. Papers: the ICLR
 paper, App. "Why the tracing model fails at the name ending" (app:shortnames),
 Table 10 (tab:shortnames) and the counts in its text (3 / 87 / 2,276 / 59,047 names at 0.5%);
 inventory id ICLR-12. Compute: 4 arms x 2 seeds code-only training at the printed
@@ -93,8 +93,34 @@ cell is bf16 (stored, GPU) vs fp32 (CPU): many ending outcomes are decided by to
 
 ## Results
 
-Retrains at the printed length not run yet in TinyLM. Retrains of the six printed runs with the
-original trainer and streams (R1 of the printed pipeline) are in .../work/short_names_retrain/.
+Models trained again with the original trainer and data, at the printed length, and scored with the printed scorer
+(17-18 Dec 2026). Ending rate by name length:
+
+| arm | runs | 2 letters | 3 letters | 4 letters | 5 letters |
+|---|---|---|---|---|---|
+| 0.5% (3 / 87 short names): printed | 2 | .52 | .33 | .07 | .05 |
+| trained again | 2 | .54 | .33 | .06 | .04 |
+| 0.5% with 166 / 1,750 short names: printed | 1 | .01 | .02 | .03 | .01 |
+| original runs, all three | 3 | .08 | .04 | .08 | .02 |
+| trained again | 5 | .07 | .06 | .10 | .05 |
+| 0.5% with 607 / 15,766 short names: printed | 2 | .03 | .05 | .06 | .05 |
+| trained again | 2 | .02 | .04 | .05 | .05 |
+| 70% with the 0.5% short names: printed | 1 | .28 | .30 | .06 | .06 |
+| original runs, all three | 3 | .42 | .30 | .03 | .04 |
+| trained again | 3 | .35 | .31 | .04 | .04 |
+
+**Answer: confirmed for the pattern.** Without any trace in the data, models that saw only 3 and 87 short names still fail
+at the ending of 2- and 3-letter names (.23 to .65 in single runs). With 166 or 607 two-letter names the rate is at most .18 and
+mostly below .10. Keeping only the few short names in otherwise diverse data brings the error back at 2 and 3 letters and not at 4 and 5.
+
+**What differs from the printed table.** Two rows are printed from a single run. For 166 / 1,750 that run is the lowest of
+the eight at every length, so its printed values (.01 to .03) are too optimistic; the rule "below .06 at every length" does not
+hold for the mean of the runs. Single runs vary by up to .2 at 2 letters.
+
+**TinyLM trainer, 4M programs** (a sixth of the data, 2 runs per arm, summary of 19 Dec): .80 / .64 / .16 / .04 for 0.5%,
+.60 / .12 / .10 / .03 for 166 / 1,750, .10 / .04 / .03 / .03 for 607 / 15,766 and .53 / .47 / .01 / .01 for 70% with few
+short names. The order of the arms is the same; the rates are higher because the training is shorter. The cells at 24M programs have not been run with this trainer,
+because generating the data takes about a day or more of CPU per arm.
 
 ## Notes
 

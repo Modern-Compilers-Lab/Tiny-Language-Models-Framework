@@ -27,7 +27,7 @@ SOURCES = ["logs", "retrain"]
 #          Also read, under other source names: exp4_beta/ROPE_CL/results1 ("logs_results1") and
 #          the_great_ablation/{language}/{folder}/eval_checkpoints{N}_* ("logs_ablation{N}", five
 #          runs on older test files, none of which is the printed table).
-# retrain: his RQ1 generators, TinyLM models with the variant's position / tokenizer (cluster)
+# retrain: their RQ1 generators, TinyLM models with the variant's position / tokenizer (cluster)
 REBOOT_FOLDERS = {"alibi_cl": "exp1_{language}", "ape_cl": "exp4_{language}/APE_CL",
                   "rope_cl": "exp4_{language}/ROPE_CL", "rpb_cl": "exp4_{language}/RPB_CL",
                   "alibi_bbpe": "exp4_{language}/ALIBI_BPE", "alibi_sp": "exp4_{language}/ALIBI_SP"}
@@ -68,8 +68,7 @@ def read_logs(variant, language):
     reboot = profile.path("ibrahim_logs") / "experiment_reboot" / REBOOT_FOLDERS[variant].format(language=language)
     root = profile.path("ibrahim_logs") / "the_great_ablation" / language / LOG_FOLDERS[variant]
     if not reboot.exists() and not root.exists():
-        print(f"ibrahim_logs not available here ({reboot}); run on the original machine")
-        return
+        raise profile.MissingAsset(f"ibrahim_logs not available here ({reboot}); run on the original machine")
     rows = []
     for results_dir in sorted(reboot.glob("results*")):          # results; beta ROPE_CL also results1
         source = "logs" if results_dir.name == "results" else f"logs_{results_dir.name}"

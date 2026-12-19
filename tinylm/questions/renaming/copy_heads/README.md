@@ -48,9 +48,9 @@ lowers it further (the computation is spread over many heads).
 - Three implementations (axis `implementation`):
   - `reference`: Aziz's own outputs, `tinylm/originals/dry_framework_new/reference_results/*.csv`
     (in the repository). Re-reading them is the R0 baseline.
-  - `legacy`: his scripts `05_xai/copy_score.py`, `ablate_heads.py`, `cumulative_ablation.py`
-    run unchanged through `tinylm.legacy.run` on his checkpoints and probe files (asset
-    `aziz_copy_probes`, his `copy_probes_seed*.csv`).
+  - `legacy`: their scripts `05_xai/copy_score.py`, `ablate_heads.py`, `cumulative_ablation.py`
+    run unchanged through `tinylm.legacy.run` on their checkpoints and probe files (asset
+    `aziz_copy_probes`, their `copy_probes_seed*.csv`).
   - `native`: `tinylm.interp.methods.copy_score.copy_score` and `ablation.ablation_curve` with
     `Zero` edits on the same checkpoints; probes built by `aziz_tracers.failure_probes`.
 - Settings: as Aziz's config.sh (N_PROBES 2048, 50 random triples, 10 random sets per k, k up
@@ -93,7 +93,7 @@ Smoke test (CPU, tiny random model, < 1 min per cell):
 
 Runs (14 Dec 2026): 10 diversities x 3 seeds (2345, 97346, 4089576) = 30 stored
 checkpoints (`shard023.pt`, no retraining) per implementation; `reference` re-reads Aziz's
-CSVs, `legacy` re-runs his scripts, `native` uses TinyLM's methods. Summary:
+CSVs, `legacy` re-runs their scripts, `native` uses TinyLM's methods. Summary:
 `results/renaming/copy_heads/2026-12-15_170823_summary/` (`fig3_copy_score.csv`,
 `fig4_ablation.csv`, `fig5_cumulative.csv`). Means over the 3 seeds, half B of the probes:
 
@@ -149,8 +149,8 @@ built from the 0.5% failures only; random controls are one draw of 50 triples / 
 - 2026-12-11: the printed figure files (`fig_copy_score.pdf`, `fig_ablation.pdf`,
   `fig_cumulative_ablation.pdf`) came from our `tinypy_xai` package run by Aziz (archive
   `tinypy_xai.tar.gz`); no script with those file names was found (inventory B §D.3).
-  dry_framework_new is his cleaned port; its `reference_results` are taken as the R0 reference.
-- The native probes differ from Aziz's: he keeps one probe per failed program, at its first
+  dry_framework_new is their cleaned port; its `reference_results` are taken as the R0 reference.
+- The native probes differ from Aziz's: they keep one probe per failed program, at its first
   divergence in greedy generation (build_copy_probes.py, from eval_checkpoint.py outputs); the
   native builder keeps every teacher-forced name-ending failure. Expect close, not identical,
   numbers; the legacy path is the reproduction.

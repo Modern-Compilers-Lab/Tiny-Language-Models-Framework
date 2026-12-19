@@ -19,12 +19,12 @@ Each folder holds one research question: the README gives the question, the meth
 | [largescale/qwen_cpt_1e4](largescale/qwen_cpt_1e4) | Qwen2.5-Coder-0.5B continued pre-training, plain vs renamed code, LR 1e-4 |
 | [largescale/sc2_3b_benchmarks](largescale/sc2_3b_benchmarks) | StarCoder2-3B continued pre-training: HumanEval/MBPP under renaming (plain, halfvar, quartervar) |
 | [largescale/sc2_3b_views](largescale/sc2_3b_views) | StarCoder2-3B continued pre-training: identifier reproduction under seven renaming conditions |
-| [names/benchmarks_19m](names/benchmarks_19m) | Zakaria's three ~19M small models on his seven standard benchmarks |
+| [names/benchmarks_19m](names/benchmarks_19m) | Zakaria's three ~19M small models on their seven standard benchmarks |
 | [names/copy_head_failure](names/copy_head_failure) | Why the copy heads fail on renamed names (Zakaria's A3, A4, ID-to-ID, QK and follow-ups) |
 | [names/finetune_parts](names/finetune_parts) | Which weights have to change for a trained model to cope with renamed variables? |
 | [names/models_19m](names/models_19m) | Zakaria's ~19M models: training sets and training runs |
 | [names/name_conditions](names/name_conditions) | Name conditions: unseen names, or names that do not fit? (plain, random, exchange, familiar) |
-| [names/paper_suite](names/paper_suite) | Zakaria's paper suite on his 19M StarCoder models |
+| [names/paper_suite](names/paper_suite) | Zakaria's paper suite on their 19M StarCoder models |
 | [names/pointer](names/pointer) | Do the copy heads point at the wrong variable? (pointer, probe, conflict, continuation, alias, routes) |
 | [names/reference_tokens](names/reference_tokens) | Reference tokens (VREF) and LoRA adaptation, read across Python, JavaScript, Java and Go |
 | [pretrained/benchmarks_05b](pretrained/benchmarks_05b) | HumanEval / MBPP under renaming at Qwen2.5-Coder-0.5B, 3 seeds [rebuilt from stored outputs] |

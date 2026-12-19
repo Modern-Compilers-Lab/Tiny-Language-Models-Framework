@@ -1,7 +1,8 @@
 # Scaling out low-diversity data (300M programs)
 
-Status: alpha done from logs and stored (17 Dec); beta logs done, beta stored running
-(7 of 30 checkpoints scored); retrain not run. Papers: TinyLM paper,
+Status: not complete (19 Dec 2026). Alpha done from logs and stored (17 Dec); beta logs done,
+beta stored running (12 of 30 checkpoints scored by 18 Dec 22:45; it retries at small batches
+after running out of memory); retrain not run (alpha and beta). Papers: TinyLM paper,
 Sec. q2a "Scaling Out Data", fig:alpha_300 (`figures/alpha_300.png`), App. ap:q2a_extended
 fig:beta_300 (`beta300_10_check.png`); the ICLR paper, App. C.2 / Fig. 14 ("a
 300M-snippet run with 30 checkpoints peaks at 40% then collapses"). Inventory ids TL-O2, TL-O3,
@@ -28,7 +29,7 @@ deeper nesting and mixed operators stay at 0% throughout; ID stays near 100%.
 - Models: TinyTracer 21M, seed 1, 30 checkpoints (`eval_interval = max_iters / 30`: one per 10M
   programs).
 - Measurement: hard and soft match (`definition="rq2"`) of every checkpoint on every test set.
-- Sources: `logs` (`ibrahim_logs/experiment_reboot`, folders of exp2), `stored` (his exp2
+- Sources: `logs` (`ibrahim_logs/experiment_reboot`, folders of exp2), `stored` (their exp2
   checkpoints; path patterns at the top of experiment.py, to confirm on the original machine), `retrain`
   (TinyLM, 30 snapshots).
 
@@ -55,18 +56,18 @@ Smoke test (CPU, < 1 min): `python experiment.py --smoke --language alpha --sour
 ## Results
 
 One 300M run per language (seed 1), 30 checkpoints (one per 10M programs), 1,024 programs per set,
-hard match in %. Sources: `logs` = his `exp2_{alpha,beta}` model-eval.log files; `stored` = his
-exp2 checkpoints re-scored on his test files. Files:
+hard match in %. Sources: `logs` = their `exp2_{alpha,beta}` model-eval.log files; `stored` = their
+exp2 checkpoints re-scored on their test files. Files:
 `results/tracing/data_scaling_300m/2026-12-17_161444_summary/{uv_peak,last_checkpoint,fig_300m_curves}.csv`
 (alpha stored: run `2026-12-14_180605`); beta stored so far:
-`2026-12-15_170857_language-beta_source-stored/scores.csv` (checkpoints 1-7).
+`2026-12-15_170857_language-beta_source-stored/scores.csv` (checkpoints 1-12).
 
 | language | source | UV peak (at) | UV at 300M | max DN | max MO (at) | ID at 300M |
 |---|---|---|---|---|---|---|
 | alpha | logs | 40.43 (40M) | 0.49 | 0.00 | 0.10 (60M) | 99.90 |
 | alpha | stored | 40.43 (40M) | 0.49 | 0.00 | 0.10 (60M) | 99.90 |
 | beta | logs (gaps: 21 of 30 ID values) | 46.00 (20M) | 0.78 | 0.00 | 1.56 (40M) | 99.02 |
-| beta | stored, checkpoints 1-7 only | 45.90 (20M) so far | not yet | 0.00 so far | 1.56 (40M) so far | not yet |
+| beta | stored, checkpoints 1-12 only | 45.90 (20M) so far | not yet (8.30 at 120M) | 0.00 so far | 1.56 (40M) so far | not yet (95.61 at 120M) |
 
 Alpha UV over training (logs, %): 17.68, 34.18, 34.67, 40.43 at 10-40M, then 11.72 at 50M,
 at most 7.13 from 70M on, below 1.1 from 240M on, 0.49 at 300M.
@@ -87,17 +88,17 @@ Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv` rows tagged `tracing
   (0.10 is one program in 1,024 at one checkpoint).
 - The beta figure (fig:beta_300) prints no number: NOT CHECKED. retrain: NOT RUN.
 - stored vs logs (alpha, 180 test-checkpoint pairs): 112 identical at the logs' 4 decimals, the
-  rest differ by at most 0.68 points (7 programs; UV at 20M). Beta, 36 pairs so far: 18 identical,
-  at most 0.39 points apart.
+  rest differ by at most 0.68 points (7 programs; UV at 20M). Beta, 62 pairs so far (checkpoints
+  1-12): 29 identical, at most 0.48 points apart (LS at 100M).
 
 Limits:
 - One run per language, no seeds; the claims are about one training trajectory.
 - Beta logs have gaps (ID missing at 9 of 30 checkpoints, UV at 3), so the beta peak may sit at a
   checkpoint without a value; the stored cell fills them when it ends (slow: it runs out of
   memory at full batch and retries at batch 32).
-- Retrain (300M programs, about 15x the 20M run) not run and not in the current queue.
-- The logs and stored cells use his test files, so the 64-vs-4-process difference of
-  `tracing/ood_variants` does not affect these numbers (the retrain path also scores his files,
+- Retrain (300M programs, about 15x the 20M run) not run, for alpha and beta, and not in the queue.
+- The logs and stored cells use their test files, so the 64-vs-4-process difference of
+  `tracing/ood_variants` does not affect these numbers (the retrain path also scores their files,
   `regenerated=False`).
 
 ## Notes
