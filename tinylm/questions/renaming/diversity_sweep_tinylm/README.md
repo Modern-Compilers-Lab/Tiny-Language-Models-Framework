@@ -1,13 +1,15 @@
 # Diversity sweep (TinyLM): does name diversity remove brittleness to renaming?
 
-Status: not complete (19 Dec 2026): logs and stored done for all 6 levels; retrain (one seed)
-done for 0.1, 1, 10 and 20%, not run for 40 and 80%; answer confirmed on logs and stored, and
-on the four retrained levels.
+Status: done (21 Dec 2026), one seed: logs, stored and retrain for all 6 levels. Answer
+confirmed on logs and stored; the retrain meets the rule at five levels and misses it at 40%
+(see Results).
 Papers: TinyLM paper, Sec. "Testing the hypothesis", fig:percentages_small_scale
 (`figures/plot_grid_percentage_6.png`); inventory id TL-D3 (TL-D4 is the unused 4-panel variant).
 Compute: stored, 6 levels x 24 checkpoints x about 2,000 greedy traces, about 2
 A100-hours per level on the original machine; retrain, 1h30 on 4 A100 per level (24M programs, OPT recipe)
-plus the same scoring, about 25 A100-hours in all on the cluster; logs, seconds.
+plus the same scoring, about 25 A100-hours in all on the cluster (40% and 80% were trained on 1
+A100 each with gradient accumulation instead: about 9 h of training and 1 h of scoring per level);
+logs, seconds.
 
 ## Question
 
@@ -74,11 +76,15 @@ Smoke test (CPU, < 1 min each): `python experiment.py --smoke --level 1 --source
 ## Results
 
 Runs: `logs` (17 Dec) and `stored` (15 Dec) for 0.1, 1, 10, 20, 40, 80%, Ibrahim's
-one seed (base_seed 1), 24 checkpoints; `retrain` (16-18 Dec, one seed) for 0.1, 1, 10, 20%;
-40% and 80% not run (the 2026-12-15 40%/80% retrain folders stop after "computing
-models/trained-..." with no output; `--status` lists them as failed; they are stale). Summary:
+one seed (base_seed 1), 24 checkpoints; `retrain` (one seed) for 0.1, 1, 10, 20% (16-18 Dec) and
+40, 80% (20-21 Dec, run folders `2026-12-20_132324_level-40_source-retrain` and
+`2026-12-20_132324_level-80_source-retrain`, on 1 A100 each: same recipe, batch and data order,
+4 accumulated micro-batches of 128 instead of 4 processes). The 2026-12-15 40%/80% retrain
+folders stop after "computing models/trained-..." with no output; `--status` lists them as
+failed; they are stale. Summary:
 `results/renaming/diversity_sweep_tinylm/2026-12-19_014959_summary/fig_percentages_small_scale.csv`
-(rerun on CPU on 19 Dec to include the 20% retrain). Last checkpoint (24M), 1,024 test programs:
+(0.1-20%) and `2026-12-21_003243_summary` (40, 80% retrain). Last checkpoint (24M), 1,024 test
+programs:
 
 | level | logs ID | logs RV retention | stored ID | stored RV retention | retrain ID | retrain RV retention |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -86,16 +92,23 @@ models/trained-..." with no output; `--status` lists them as failed; they are st
 | 1 | 0.9961 | 0.0196 | 0.9961 | 0.0294 | 0.9961 | 0.0539 |
 | 10 | 0.9971 | 0.8022 | 0.9961 | 0.7520 | 0.9971 | 0.7620 |
 | 20 | 0.9971 | 0.8501 | 0.9971 | 0.9119 | 0.9922 | 0.8848 |
-| 40 | 0.9951 | 0.9843 | 0.9951 | 0.9794 | not run | not run |
-| 80 | 0.9961 | 0.9833 | 0.9961 | 0.9843 | not run | not run |
+| 40 | 0.9951 | 0.9843 | 0.9951 | 0.9794 | 0.9961 | 0.9010 |
+| 80 | 0.9961 | 0.9833 | 0.9961 | 0.9843 | 0.9941 | 0.9637 |
 
 Early peak of RV retention (logs / stored / retrain): 0.1%: 0.6575 at 2M / 0.6438 at 2M /
 0.3593 at 1M; 1%: 0.8627 at 3M / 0.8761 at 3M / 0.6328 at 3M.
 
-Answer: **confirmed** (logs and stored; retrain agrees for the four levels it has), by the rule
-in "How the results answer the question": at 24M RV retention is below 10% at 0.1% and 1%
-(at most 0.0539), above 70% at 10% and 20% (at least 0.7520), within 5 points of ID at 40% and
-80% (gaps 1.1-1.6 points), and ID accuracy is at least 0.9951 everywhere. The rise-then-collapse
+Answer: **confirmed** on logs and stored, by the rule in "How the results answer the
+question": at 24M RV retention is below 10% at 0.1% and 1% (at most 0.0294), above 70% at 10%
+and 20% (at least 0.7520), within 5 points of ID at 40% and 80% (gaps 1.1-1.6 points), and ID
+accuracy is at least 0.9951 everywhere. The retrain meets the rule at 0.1, 1, 10, 20 and 80% (80%:
+gap 3.0 points) and **misses it at 40%**: retention 0.9010 against ID 0.9961, a gap of 9.5
+points. The miss is not one bad checkpoint: over checkpoints 13-24 the 40% retention stays between
+0.8641 and 0.9358, always more than 5 points under ID (0.9805-0.9961). Retention still rises with
+diversity in the retrain (0.0000, 0.0539, 0.7620, 0.8848, 0.9010, 0.9637), so the direction of the
+claim holds; the "tracks ID at 40%" part is not reproduced by this one seed. The draw of unseen
+names alone moves retention by up to 0.08 (stored vs logs below), so this one seed and one draw
+cannot say whether the 40% gap is a property of the model. The rise-then-collapse
 at 0.1% and 1% is there in logs and stored; in the 0.1% retrain the early rise is much weaker
 (peak retention 0.3593 at 1M, when ID accuracy is still low).
 
@@ -114,8 +127,8 @@ Reproduction:
   names are drawn by up to about 0.05-0.08, more than the binomial error of about 0.013. The
   verdict does not change.
 - `retrain` vs the figure read-offs (R2, ±0.03): RV at 0.1% (0.0000 vs 0) and every ID value
-  (0.9922-0.9971 vs 0.995) pass; RV at 1% (0.0539 vs 0.02), 10% (0.7620 vs 0.80) and 20% (0.8848
-  vs 0.85) are outside ±0.03.
+  (0.9922-0.9971 vs 0.995) pass; RV at 80% (0.9637 vs 0.98) passes; RV at 1% (0.0539 vs 0.02),
+  10% (0.7620 vs 0.80), 20% (0.8848 vs 0.85) and 40% (0.9010 vs 0.98) are outside ±0.03.
 - Paper (`papers/tinylm/numbers_tinypy.csv`, audited against `logs`): at 24M the six RV
   read-offs are MATCHING EXACTLY (0, 0.02, 0.8, 0.85, 0.98, 0.98) and the ID read-offs 0.995
   MATCHING EXACTLY (0.1%, 40%) or WITHIN TOLERANCE R2 (1, 10, 20, 80%: 0.9961-0.9971). The two
@@ -127,8 +140,7 @@ Reproduction:
   paper text says), not the retention this README assumed under "Measurements"; at 24M the two
   differ by less than 0.008. Only these two points were checked this way.
 
-Limits: one seed everywhere (Ibrahim's models and our retrains); retrain missing at 40 and
-80%; read-offs come from a figure; RV retention also varies with the draw of unseen names
+Limits: one seed everywhere (Ibrahim's models and our retrains); read-offs come from a figure; RV retention also varies with the draw of unseen names
 (stored vs logs above), and only one draw is used per checkpoint.
 
 ## Notes
