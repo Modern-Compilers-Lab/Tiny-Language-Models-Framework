@@ -1,8 +1,8 @@
 # Positional encoding and tokenizer: do they change OOD tracing?
 
 Status: not complete (20 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: all six
-alpha cells done (17-19 Dec); beta APE/CL done (20 Dec); beta ALiBi/CL, RoPE/CL, RPB/CL and
-ALiBi/BBPE running; beta ALiBi/SP not run yet (queued).
+alpha cells done (17-19 Dec); beta APE/CL and RoPE/CL done (20 Dec); beta ALiBi/CL, RPB/CL,
+ALiBi/BBPE and ALiBi/SP running.
 No stored source (no checkpoints).
 Papers: TinyLM paper, Sec. "Ablation", tab:combined-ablation (alpha) and App.
 ap:ablation_extended tab:combined-ablation-extended (beta); the ICLR paper, App.
@@ -108,10 +108,11 @@ Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv`, 84 rows tagged
   54.79; APE printed DCF 98.93 equals the log's ID, which suggests a column slip when the table
   was assembled). 6 are beta ALiBi/CL LS/DN/MO, where the logs have no value (stored values above
   equal the printed ones). ICLR Table 3: 8 MISMATCH (ALiBi, CL, APE, RoPE ID and UV).
-- retrain: see "Retrain" below (7 of 12 cells scored).
+- retrain: see "Retrain" below (8 of 12 cells scored).
 
 Retrain (source `retrain`: TinyLM regenerates the 20M programs with their generator scripts and
-trains each variant once, seed 1; same 1,024 test programs per set; hard match in %):
+trains each variant once, seed 1 (beta RoPE seed 2, as its log); same 1,024 test programs per set;
+hard match in %):
 
 | language | variant | ID | LS | DN | MO | DCF | UV | run folder |
 |---|---|---|---|---|---|---|---|---|
@@ -122,6 +123,7 @@ trains each variant once, seed 1; same 1,024 test programs per set; hard match i
 | alpha | ALiBi/SP | 99.51 | 50.78 | 0.00 | 0.00 | 86.91 | 4.10 | `2026-12-18_130646_variant-alibi_sp_language-alpha_source-retrain` |
 | alpha | RPB/CL | 99.41 | 57.42 | 0.00 | 1.07 | 96.48 | 1.95 | `2026-12-19_130732_variant-rpb_cl_language-alpha_source-retrain` |
 | beta | APE/CL | 98.83 | 64.36 | 0.00 | 2.25 | 96.78 | 8.98 | `2026-12-19_005424_variant-ape_cl_language-beta_source-retrain` |
+| beta | RoPE/CL | 99.02 | 58.50 | 0.00 | 0.00 | 93.55 | 2.73 | `2026-12-19_024300_variant-rope_cl_language-beta_source-retrain` |
 
 - Against the printed alpha rows: ID within 0.10 for all four. APE reproduces the printed row
   (ID 99.32 and MO 0.68 exactly, LS -0.29, DCF -0.30, UV +0.68), which no source log does (the log
@@ -146,7 +148,10 @@ trains each variant once, seed 1; same 1,024 test programs per set; hard match i
   +4.00; LS 64.36 vs 73.34 (-8.98). One seed, so not resolved. Its MO, 2.25, is above the 2% bound
   of the confirm condition; DN 0.00 and UV 8.98 stay inside it, and no refute bound (UV or DN above
   20%) is reached. This cell was scored with the 512-token window (no KV cache), as in Notes.
-- The other five beta cells: running or queued; not part of this answer yet.
+- Beta RoPE/CL against its printed row (= log): ID -0.39, DN and MO equal (0.00), DCF +2.14, UV
+  -0.69; LS 58.50 vs 52.73 (+5.77). One seed, so not resolved. DN, MO and UV are inside the
+  confirm bounds. Scored with the 512-token window (no KV cache), as in Notes.
+- The other four beta cells: running or queued; not part of this answer yet.
 
 Limits:
 - One run per variant, no seeds or intervals; the only model-level check is the log reading.
