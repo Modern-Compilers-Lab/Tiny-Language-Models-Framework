@@ -60,14 +60,38 @@ def test_split_and_unsplit_scores_are_equal(monkeypatch, position):
     assert split.per_item.equals(unsplit.per_item)
     assert (split.correct, split["soft_correct"], split["failures"]) == (
         unsplit.correct, unsplit["soft_correct"], unsplit["failures"])
-    # each batch is tried whole, then split down to single programs, all with the batch's budget
-    tries = {4: [(4, 2, 1, 1, 2, 1, 1)], 2: [(2, 1, 1)]}
-    i = 0
-    for n, budget in whole:
-        sizes = tries[n][0]
-        assert calls[i:i + len(sizes)] == [(k, budget) for k in sizes]
-        i += len(sizes)
-    assert i == len(calls)
+    # each batch keeps its own budget, and every program is generated once, alone (fits=1)
+    alone = [budget for n, budget in calls if n == 1]
+    assert alone == [budget for n, budget in whole for _ in range(n)]
+    # a size that did not fit is not tried again: at most one failure at 4 and one at 2 per budget drop
+    failed = [n * budget for n, budget in calls if n > 1]
+    assert failed == sorted(failed, reverse=True)
+    assert len(calls) < 7 + 7 + 3                           # what trying every batch whole again would take
+
+
+def test_a_size_that_failed_is_remembered_for_the_model():
+    calls = []
+
+    def generate(model, tok, prompts, n_new, edits, device):
+        calls.append((len(prompts), n_new))
+        if len(prompts) * n_new > 40:
+            raise torch.OutOfMemoryError("too big")
+        return [[p, n_new] for p in prompts]
+
+    model, other = torch.nn.Linear(1, 1), torch.nn.Linear(1, 1)
+    eight = list("abcdefgh")
+    assert K.split_when_out_of_memory(generate)(model, None, eight, 10, (), None) == [[p, 10] for p in eight]
+    assert calls == [(8, 10), (4, 10), (4, 10)]
+    calls.clear()
+    run = K.split_when_out_of_memory(generate)              # the next test set, same model
+    assert run(model, None, eight, 10, (), None) == [[p, 10] for p in eight]
+    assert calls == [(4, 10), (4, 10)]                      # 8 is not tried again
+    calls.clear()
+    run(model, None, eight, 5, (), None)
+    assert calls == [(8, 5)]                                # a shorter batch goes whole
+    calls.clear()
+    run(other, None, eight, 10, (), None)
+    assert calls[0] == (8, 10)                              # another model starts afresh
 
 
 def test_without_split_on_oom_the_error_propagates(monkeypatch):

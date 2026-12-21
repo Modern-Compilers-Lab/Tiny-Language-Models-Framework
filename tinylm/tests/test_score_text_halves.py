@@ -5,6 +5,10 @@ from pathlib import Path
 import pytest
 import torch
 
+from tinylm.data import tinypy
+from tinylm.evaluate import kinds as K
+from tinylm.evaluate.tinypy_tasks import prompt_and_output
+
 _PATH = Path(__file__).resolve().parents[1] / "questions" / "tracing" / "tinylm_tracers.py"
 
 
@@ -16,25 +20,44 @@ def tracers():
     return module
 
 
-def test_batches_that_do_not_fit_are_split_and_keep_order_and_budget(tracers):
-    calls = []
+class Chars:
+    def encode(self, text):
+        return [ord(c) for c in text]
 
-    def generate(net, prompts, budget):
-        calls.append((len(prompts), budget))
-        if len(prompts) > 2:
+    def decode(self, ids):
+        return "".join(map(chr, ids))
+
+
+def _generator(data, calls, fits):
+    """Answers every second program with its reference trace, the others with nothing."""
+    answers = {}
+    for i, record in enumerate(data):
+        prompt, output = prompt_and_output(record)
+        answers[prompt] = output if i % 2 == 0 else ""
+
+    def generate(net, prompts, n_new):
+        calls.append((len(prompts), n_new))
+        if len(prompts) > fits:
             raise torch.OutOfMemoryError("too big")
-        return [[p[0], budget] for p in prompts]
-
-    prompts = [[i] for i in range(7)]
-    out = tracers._generate_in_halves(generate, None, prompts, 9)
-    assert out == [[i, 9] for i in range(7)]
-    assert all(b == 9 for _, b in calls)
-    assert max(n for n, _ in calls if n <= 2) <= 2
+        return [Chars().encode(answers[Chars().decode(p)]) for p in prompts]
+    return generate
 
 
-def test_a_single_prompt_that_does_not_fit_still_raises(tracers):
-    def generate(net, prompts, budget):
-        raise torch.OutOfMemoryError("too big")
+def test_split_and_unsplit_scores_are_equal(tracers, monkeypatch):
+    data, calls = list(tinypy.generate("alpha", n=10, seed=454647)), []
+    monkeypatch.setattr(K, "greedy_generate", _generator(data, calls, fits=4))
+    unsplit = tracers.score_text(None, data, Chars(), batch_size=4)
+    whole = list(calls)
+    assert [n for n, _ in whole] == [4, 4, 2]
+    assert unsplit[0] == 0.5 and unsplit[2] == 10
+    calls.clear()
+    monkeypatch.setattr(K, "greedy_generate", _generator(data, calls, fits=1))
+    assert tracers.score_text(None, data, Chars(), batch_size=4) == unsplit
+    assert [b for n, b in calls if n == 1] == [b for n, b in whole for _ in range(n)]
 
+
+def test_a_single_prompt_that_does_not_fit_still_raises(tracers, monkeypatch):
+    data = list(tinypy.generate("alpha", n=2, seed=1))
+    monkeypatch.setattr(K, "greedy_generate", _generator(data, [], fits=0))
     with pytest.raises(torch.OutOfMemoryError):
-        tracers._generate_in_halves(generate, None, [[1]], 3)
+        tracers.score_text(None, data, Chars(), batch_size=2)

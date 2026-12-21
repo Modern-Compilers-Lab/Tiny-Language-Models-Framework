@@ -18,6 +18,7 @@ Batching matters for exact reproduction: a padded batch gives slightly different
 unpadded one (we measured 1.6e-3 on the 19M GPT-BigCode). The helpers therefore batch the way
 the originals did: sorted by length, longest first (`sort=True`), or in dataset order.
 """
+import weakref
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -376,21 +377,37 @@ def generate_and_check(model, tokenizer, dataset, prompt_fn, check_fn, max_new_t
     return make_scores(rows)
 
 
+_TOO_BIG = weakref.WeakKeyDictionary()         # model -> {"size": smallest batch size that did not fit}
+
+
 def split_when_out_of_memory(generator, label="generate"):
     """`generator` (as generate_and_check takes it) that splits a batch which does not fit on the
     GPU in two halves, recursively, each generated with the batch's max_new_tokens; batches that
     fit are not touched. Completions come back in the prompts' order; one prompt that does not
-    fit still raises."""
+    fit still raises.
+
+    A long batch can run for an hour before the memory ends. So the smallest size that failed is
+    remembered for the model (size = prompts x (longest prompt + max_new_tokens), which the KV
+    cache grows with), and a batch at least that big is split at once, without trying it."""
+    unkeyed = {}
+
     def run(model, tokenizer, prompts, max_new_tokens, edits, device):
         try:
-            return list(generator(model, tokenizer, prompts, max_new_tokens, edits, device))
-        except torch.OutOfMemoryError:
-            if len(prompts) <= 1:
-                raise
-        torch.cuda.empty_cache()           # outside the except, so the failed batch is freed
+            limit = _TOO_BIG.setdefault(model, {})
+        except TypeError:                  # not a model object (e.g. None): remember in this wrapper
+            limit = unkeyed
+        size = len(prompts) * (max((len(p) for p in prompts), default=0) + max_new_tokens)
+        if len(prompts) <= 1 or size < limit.get("size", float("inf")):
+            try:
+                return list(generator(model, tokenizer, prompts, max_new_tokens, edits, device))
+            except torch.OutOfMemoryError:
+                if len(prompts) <= 1:
+                    raise
+            torch.cuda.empty_cache()       # outside the except, so the failed batch is freed
+            limit["size"] = size
+            print(f"[{label}] CUDA out of memory: {len(prompts)} prompts do not fit, splitting "
+                  f"batches of this size (prompts x length >= {size}) from now on", flush=True)
         half = len(prompts) // 2
-        print(f"[{label}] CUDA out of memory: retrying {len(prompts)} prompts as {half} + "
-              f"{len(prompts) - half}", flush=True)
         return (run(model, tokenizer, prompts[:half], max_new_tokens, edits, device)
                 + run(model, tokenizer, prompts[half:], max_new_tokens, edits, device))
     return run
