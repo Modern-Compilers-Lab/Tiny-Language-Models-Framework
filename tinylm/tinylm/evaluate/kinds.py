@@ -376,6 +376,26 @@ def generate_and_check(model, tokenizer, dataset, prompt_fn, check_fn, max_new_t
     return make_scores(rows)
 
 
+def split_when_out_of_memory(generator, label="generate"):
+    """`generator` (as generate_and_check takes it) that splits a batch which does not fit on the
+    GPU in two halves, recursively, each generated with the batch's max_new_tokens; batches that
+    fit are not touched. Completions come back in the prompts' order; one prompt that does not
+    fit still raises."""
+    def run(model, tokenizer, prompts, max_new_tokens, edits, device):
+        try:
+            return list(generator(model, tokenizer, prompts, max_new_tokens, edits, device))
+        except torch.OutOfMemoryError:
+            if len(prompts) <= 1:
+                raise
+        torch.cuda.empty_cache()           # outside the except, so the failed batch is freed
+        half = len(prompts) // 2
+        print(f"[{label}] CUDA out of memory: retrying {len(prompts)} prompts as {half} + "
+              f"{len(prompts) - half}", flush=True)
+        return (run(model, tokenizer, prompts[:half], max_new_tokens, edits, device)
+                + run(model, tokenizer, prompts[half:], max_new_tokens, edits, device))
+    return run
+
+
 def _default_generator(model, tokenizer, prompts, max_new_tokens, edits, device, cache=True):
     ids = [encode(tokenizer, p)[0] for p in prompts]
     return greedy_generate(model, ids, max_new_tokens, edits, device, pad_id(tokenizer),

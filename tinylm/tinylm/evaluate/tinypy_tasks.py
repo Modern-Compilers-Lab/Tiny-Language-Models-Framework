@@ -19,7 +19,8 @@ fp32) both sides are fp32.
 import numpy as np
 
 from ..data.tokenizers import TinyPyTokenizer
-from .kinds import generate_and_check, greedy_generate, make_scores, teacher_forced
+from .kinds import (generate_and_check, greedy_generate, make_scores, split_when_out_of_memory,
+                    teacher_forced)
 
 STEP = "#STEP\n"
 TOKENS = TinyPyTokenizer(1).vocab               # ids are the same in versions 1 and 2
@@ -78,7 +79,8 @@ def dry_outcome(generated_tokens, reference_tokens):
 
 
 def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", reference_ids=None,
-                      edits=(), batch_size=None, device=None, window="default"):
+                      edits=(), batch_size=None, device=None, window="default",
+                      split_on_oom=False):
     """Greedy generation of each trace; correct = exact (hard) match.
 
     definition="rq2" reproduces simple_arch.py (hard, soft and failure counts; sorting by
@@ -87,6 +89,8 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
     (hard only, batches of 128, budget + 16). The tokenizer defaults to the one each evaluator
     used (version 1 / version 2, see tinylm.data.tokenizers). window: attend only to the last
     `window` positions while decoding; "default" = the definition's (dry: 512, rq2: none).
+    split_on_oom: a batch that does not fit on the GPU is split in halves (kinds.
+    split_when_out_of_memory) with the batch's token budget; the other batches are unchanged.
 
     reference_ids: ids (record.meta["index"], else position) of the programs the model traced
     correctly BEFORE renaming. Then three numbers are reported, because the RQ2 pipeline's
@@ -124,7 +128,8 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
     scores = generate_and_check(
         model, tok, records, lambda r: prompt_and_output(r)[0], check, budget, edits=edits,
         batch_size=batch_size or d["batch_size"], device=device,
-        sort_key=lambda r: len(ref_of[id(r)]), generator=generator)
+        sort_key=lambda r: len(ref_of[id(r)]),
+        generator=split_when_out_of_memory(generator, "trace_exact_match") if split_on_oom else generator)
     table = scores.per_item
     table.insert(1, "id", [r.meta.get("index", i) for i, r in enumerate(records)])
     n = len(table)

@@ -189,20 +189,12 @@ def load_checkpoint(path):
 
 def score(model, dataset, **kw):
     """Hard and soft exact match as simple_arch.py, on the first 1,024 programs. Batches of 64 as
-    their eval; when a set does not fit on the GPU (beta's long traces at batch 64 needed > 80 GB on
-    an A100), retry with half the batch until it fits (greedy decoding: same items, same rule)."""
-    import torch
+    their eval; a batch that does not fit on the GPU (beta's long traces at batch 64 needed > 80 GB
+    on an A100) is split in halves with the batch's token budget, the other batches stay at 64
+    (greedy decoding: same items, same rule)."""
     batch = kw.pop("batch_size", None) or 64
-    while True:
-        try:
-            return evaluate.trace_exact_match(model, list(dataset)[:TEST_SIZE], definition="rq2",
-                                              batch_size=batch, **kw)
-        except torch.OutOfMemoryError:
-            if batch == 1:
-                raise
-            torch.cuda.empty_cache()
-            batch //= 2
-            print(f"[tinylm_tracers.score] CUDA out of memory: retrying with batch {batch}", flush=True)
+    return evaluate.trace_exact_match(model, list(dataset)[:TEST_SIZE], definition="rq2",
+                                      batch_size=batch, split_on_oom=True, **kw)
 
 
 LOG_RE = re.compile(r"hard-accuracy:\s*(\d+)\s*=\s*([\d.]+)%(?:.|\n)*?soft-accuracy:\s*(\d+)\s*=\s*([\d.]+)%")
