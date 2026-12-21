@@ -1,9 +1,8 @@
 # Base model on five out-of-distribution test sets
 
-Status: not complete (19 Dec 2026). logs and stored done (alpha, beta). Retrain, one seed per
-language: alpha done and scored on their test files (18 Dec); beta trained, scored only on the
-easier regenerated sets (16 Dec), its scoring on their files queued (see Results). Papers: TinyLM
-paper, Sec. q2a "OOD variants" (fig:id_vs_ood) and "Evaluation of the Base Model" (ID 99.71, DCF
+Status: complete (21 Dec 2026). logs and stored done (alpha, beta). Retrain, one seed per
+language, scored on their test files: alpha (18 Dec), beta (21 Dec). Papers: TinyLM paper,
+Sec. q2a "OOD variants" (fig:id_vs_ood) and "Evaluation of the Base Model" (ID 99.71, DCF
 93.16, LS 63.48, MO 0, UV 4.59, DN 0), App. ap:q2a_extended (beta: the ALiBi row of
 tab:combined-ablation-extended, ID 99.22, LS 69.53, DN 0, MO 0, DCF 81.35, UV 1.27); the ICLR
 paper, App. C.2 (ID 99.71% vs unseen names 4.59%). Inventory ids TL-O0, TL-O1, ICLR-9
@@ -65,7 +64,8 @@ Hard match, %, 1,024 programs per set, one model per row (seed 1). Sources: `log
 files; `retrain` = TinyLM retrain, last snapshot. Files:
 `results/tracing/ood_variants/2026-12-17_161407_summary/base_model_ood.csv` (from the run folders
 `2026-12-17_161103/161110_*_logs`, `2026-12-14_173520_alpha_stored`, `2026-12-15_182050_beta_stored`,
-`2026-12-15_202824_alpha_retrain`, `2026-12-15_220820_beta_retrain`).
+`2026-12-15_202824_alpha_retrain`, `2026-12-15_220820_beta_retrain`); the two "their test files"
+retrain rows come from the run folders named in the row.
 
 | language | source | ID | DCF | LS | DN | MO | UV |
 |---|---|---|---|---|---|---|---|
@@ -78,6 +78,13 @@ files; `retrain` = TinyLM retrain, last snapshot. Files:
 | beta | logs | 99.22 | 81.35 | no value | no value | no value | 1.27 |
 | beta | stored | 99.32 | 81.54 | 69.53 | 0.00 | 0.00 | 1.27 |
 | beta | retrain, regenerated sets (64 processes, easier) | 98.83 | 92.68 | 67.68 | 0.00 | 0.00 | 5.27 |
+| beta | retrain, their test files (`2026-12-21_064927`) | 98.83 | 80.66 | 60.94 | 0.00 | 0.00 | 3.22 |
+
+In `2026-12-21_064927` the sets regenerated with 4 processes that differ from their files give
+LS 42.38 and DCF 80.66 (`regenLS`, `regenDCF`); the other four are equal to their files and
+are not scored twice. Same model and snapshot as the 16 Dec beta row (last snapshot of
+`trained-768e0cca32c9e5d6`). Three sets did not fit on the GPU at batch 64 and were scored at
+batch 32 (greedy decoding: same programs, same rule).
 
 Retrain against their model on their test files (DCF and LS only; per-checkpoint scoring of
 17 Dec: `runs/work/.../ood_alpha_dcf_ls_trajectory_20261217.csv`; beta rows in
@@ -94,9 +101,10 @@ Retrain against their model on their test files (DCF and LS only; per-checkpoint
 99%, and DN, MO, UV below 10% (alpha)"): alpha logs and stored give ID 99.90, DCF 92.48-92.58,
 LS 54.79, DN 0.00, MO 0.78, UV 3.42-3.52; the retrain meets it too (also on their files for DCF/LS).
 The alpha retrain scored on their test files meets it too (ID 99.71, DCF 93.16, LS 58.59, DN 0.00,
-MO 0.00, UV 1.46). Beta (not covered by the rule) shows the same pattern. The printed alpha row is
-reproduced on ID, DCF, DN and MO by the retrain (equal values), not on LS (58.59 vs 63.48) and UV
-(1.46 vs 4.59); no source log holds the printed row either.
+MO 0.00, UV 1.46). Beta (not covered by the rule) shows the same pattern, also for the retrain
+scored on their test files (ID 98.83, DCF 80.66, LS 60.94, DN 0.00, MO 0.00, UV 3.22). The
+printed alpha row is reproduced on ID, DCF, DN and MO by the retrain (equal values), not on LS
+(58.59 vs 63.48) and UV (1.46 vs 4.59); no source log holds the printed row either.
 
 Paper comparison (audit in `papers/tinylm/numbers_tinypy.csv` rows tagged `tracing/ood_variants`,
 and `papers/iclr2027/numbers_tinypy.csv` App. C.2):
@@ -114,7 +122,9 @@ and `papers/iclr2027/numbers_tinypy.csv` App. C.2):
 - retrain vs printed (R2), alpha on their files: ID 99.71, DCF 93.16, DN 0 and MO 0 equal the
   printed values; LS 58.59 vs 63.48 (-4.89) and UV 1.46 vs 4.59 (-3.13) do not reproduce. The same
   configuration retrained in `tracing/positional_encoding_tokenizer` (alpha ALiBi/CL) gives
-  LS 56.35, UV 1.56. Beta on their files: not run yet (queued).
+  LS 56.35, UV 1.56. Beta on their files: ID 98.83 vs 99.22 (-0.39), DCF 80.66 vs 81.35 (-0.69)
+  and UV 3.22 vs 1.27 (+1.95) are within ±0.03 absolute, DN 0 and MO 0 equal; LS 60.94 vs 69.53
+  (-8.59) does not reproduce.
 - On DCF/LS over checkpoints, the mean of the last 3 retrain checkpoints differs from their model by
   0.55 (DCF) and 4.50 (LS), inside the checkpoint-to-checkpoint range of both runs (their LS
   50.49-66.21 from checkpoint 0.2 on).
@@ -126,13 +136,14 @@ Limits:
   draw variable names from a series that depends on `--num-processes`; their test sets used 4, so
   ours reuse variables more and are easier (alpha DCF +5.8 to +8.7, LS +13.3 to +19.1 points on
   the same snapshots from snap040 on). Fixed: retrain cells now score their files plus `regen*`
-  sets made with 4 processes. Alpha was scored again this way on 18 Dec (`2026-12-18_193704`);
-  beta is queued after the beta retrains of `tracing/positional_encoding_tokenizer`.
+  sets made with 4 processes. Alpha was scored again this way on 18 Dec (`2026-12-18_193704`),
+  beta on 21 Dec (`2026-12-21_064927`).
 - Regenerated sets now equal their files byte for byte for alpha DN, DCF, MO, UV and beta DN, MO, UV;
   alpha LS (script edited after their file) and beta DCF/LS (other seed or script version) cannot
   be regenerated exactly.
-- Beta on their files: only one checkpoint each (their 0.70, our snap070); the rest was stopped to
-  free GPUs on 17 Dec.
+- Beta DCF/LS over checkpoints on their files: only one checkpoint each (their 0.70, our snap070);
+  the rest was stopped to free GPUs on 17 Dec. The last-snapshot beta row above is a single draw:
+  its LS (60.94) is below their stored model (69.53) by more than the alpha LS gap.
 - Their OOD test sets (4 processes) differ from their training data (64 processes) in name reuse as
   well, so part of each OOD drop may be a naming shift. Measuring it (stored model on 64-process
   sets) is planned at low priority, not run.
