@@ -344,10 +344,29 @@ def score_text(net, dataset, tok, batch_size=64, extra_tokens=5):
         batch = [prompt_and_output(r) for r in records[b:b + batch_size]]
         prompts = [tok.encode(p) for p, _ in batch]
         budget = max(len(tok.encode(o)) for _, o in batch) + extra_tokens
-        for (_, ref), new in zip(batch, greedy_generate(net, prompts, budget)):
+        for (_, ref), new in zip(batch, _generate_in_halves(greedy_generate, net, prompts, budget)):
             text = tok.decode(new).split("\n\n")[0].strip()
             h = text == ref.split("\n\n")[0].strip()
             hard += h
             soft += (not h) and text.split("\n")[-1] == ref.strip().split("\n")[-1]
     n = len(records)
     return hard / max(1, n), soft / max(1, n), n
+
+
+def _generate_in_halves(generate, net, prompts, budget):
+    """generate(net, prompts, budget), split in two halves (recursively) when the batch does not
+    fit on the GPU, as score() does for the character-level sets: beta's long traces at batch 64
+    can need more than 80 GB with ALiBi's KV cache. Both halves keep the whole batch's budget,
+    so every program gets the same number of new tokens as in one batch."""
+    import torch
+    try:
+        return generate(net, prompts, budget)
+    except torch.OutOfMemoryError:
+        if len(prompts) == 1:
+            raise
+    torch.cuda.empty_cache()           # outside the except, so the failed batch is freed
+    half = len(prompts) // 2
+    print(f"[tinylm_tracers.score_text] CUDA out of memory: retrying {len(prompts)} prompts "
+          f"as {half} + {len(prompts) - half}", flush=True)
+    return (_generate_in_halves(generate, net, prompts[:half], budget)
+            + _generate_in_halves(generate, net, prompts[half:], budget))
