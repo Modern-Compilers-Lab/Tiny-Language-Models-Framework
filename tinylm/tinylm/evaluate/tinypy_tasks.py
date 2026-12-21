@@ -105,6 +105,7 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
     d = DEFINITIONS[definition]
     window = d.get("window") if window == "default" else window
     tok = tokenizer or TinyPyTokenizer(d["tokenizer_version"])
+    blank = list(tok.vocab).index("\n\n") if "\n\n" in tok.vocab else None
     records = list(dataset)
     refs = [tok.tokenize(prompt_and_output(r)[1]) for r in records]
     ref_of = {id(r): ref for r, ref in zip(records, refs)}
@@ -123,7 +124,8 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
 
     def generator(model, _tok, prompts, n_new, edits, device):
         ids = [tok.encode(p) for p in prompts]
-        return greedy_generate(model, ids, n_new, edits, device, select=d["select"], window=window)
+        return greedy_generate(model, ids, n_new, edits, device, select=d["select"], window=window,
+                               stop=blank)     # both rules cut the output at its first blank line
 
     scores = generate_and_check(
         model, tok, records, lambda r: prompt_and_output(r)[0], check, budget, edits=edits,

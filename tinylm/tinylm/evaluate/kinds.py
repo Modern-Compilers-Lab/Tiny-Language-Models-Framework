@@ -219,7 +219,7 @@ def teacher_forced(model, id_lists, batch_size=16, sort=True, edits=(), device=N
 
 # ============================================================================ generation
 def greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=0,
-                    select="argmax", cache=True, window=None):
+                    select="argmax", cache=True, window=None, stop=None):
     """Greedy continuation of each prompt (lists of ids), left-padded in one batch.
 
     Returns the generated ids of each prompt (always exactly max_new_tokens of them; cut them
@@ -231,29 +231,35 @@ def greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=0
     as simple_arch.py does (they differ only when two probabilities round to the same value).
     window: attend only to the last `window` positions (hooks.generate's sliding window, = the
     KV-cache truncation of Aziz's eval_harness); a sequence that never exceeds it is unchanged.
+    stop: a token id after which a sequence does not matter to the caller. A TinyTracer without
+    edits then ends the batch once every sequence has produced it, so the lists can be shorter
+    than max_new_tokens; up to the stop token they are the same. A stop token that comes first
+    does not count: simple_arch.py cuts at " \\n\\n", so not at the start. Other paths ignore it.
 
         new = greedy_generate(model, [[1, 2, 3]], 10)
     """
     dev = model_device(model, device)
     if not edits and is_tinytracer(model) and getattr(model.config, "position", None) in ("ape", "rope", "rpb"):
         # RoPE / RPB as well: the original ROPE_CL and RPB_CL optimus_eval.py generate() use the same window
-        return _ape_window_loop(model, prompts, max_new_tokens, dev, select)
+        return _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop)
     if window is not None and cache:
         ids, mask = _left_pad(prompts, pad, dev)
         out = hooks.generate(model, {"input_ids": ids, "attention_mask": mask}, max_new_tokens,
                              edits, window=window, pick=lambda logits: _pick(logits, select).view(-1))
         return out[:, ids.shape[1]:].tolist()
     if not edits and select == "argmax":
-        if is_tinytracer(model):
+        if is_tinytracer(model) and stop is None:
             out = model.generate_greedy([torch.tensor(p) for p in prompts], max_new_tokens)
             return [o[len(p):].tolist() for o, p in zip(out, prompts)]
+        if is_tinytracer(model):
+            return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop)
         ids, mask = _left_pad(prompts, pad, dev)
         with torch.no_grad():
             out = model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=max_new_tokens,
                                  do_sample=False, num_beams=1, pad_token_id=pad)
         return [row[ids.shape[1]:].tolist() for row in out]
     if not edits and is_tinytracer(model):
-        return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select)
+        return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop)
     if edits and cache:
         ids, mask = _left_pad(prompts, pad, dev)
         out = hooks.generate(model, {"input_ids": ids, "attention_mask": mask}, max_new_tokens,
@@ -278,42 +284,73 @@ def _left_pad(prompts, pad, dev):
     return ids.to(dev), mask.to(dev)
 
 
-def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select):
-    """TinyTracer.generate_greedy with a different token choice (see greedy_generate)."""
+def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=None, check_every=64):
+    """TinyTracer.generate_greedy with a different token choice (see greedy_generate). With `stop`,
+    every `check_every` steps: end when all sequences have produced it, and once at least half of
+    them have, drop those from the batch (and its KV cache) and go on with the others."""
     ids, mask = _left_pad(prompts, 0, dev)
     mask = mask.float()
+    texts, rows = [[] for _ in prompts], list(range(len(prompts)))      # rows: still in the batch
+    done = torch.zeros(len(prompts), dtype=torch.bool, device=dev)
     with torch.no_grad():
         out = model(ids, attention_mask=mask)
-        new = []
-        for _ in range(max_new_tokens):
-            token = _pick(out.logits[:, -1, :], select)
+        logits, past, new = out.logits[:, -1, :], out.past_key_values, []
+        del out
+        for step in range(1, max_new_tokens + 1):
+            token = _pick(logits, select)
             new.append(token)
-            mask = torch.cat((mask, torch.ones((len(prompts), 1), device=dev)), dim=1)
-            out = model(token, attention_mask=mask, past_key_values=out.past_key_values)
-    return torch.cat(new, dim=1).tolist()
+            if stop is not None and step % check_every == 0:
+                block, new = torch.cat(new, dim=1), []
+                for row, ids_ in zip(rows, block.tolist()):
+                    texts[row] += ids_
+                hit = block == stop
+                if step == check_every:
+                    hit[:, 0] = False              # as the first token it does not count (see stop)
+                done = done | hit.any(dim=1)
+                finished = int(done.sum())
+                if finished == len(rows):
+                    break
+                if 2 * finished >= len(rows):
+                    keep = (~done).nonzero().view(-1)
+                    rows = [rows[i] for i in keep.tolist()]
+                    token, mask, done = token[keep], mask[keep], done[keep]
+                    past = [(k[keep], v[keep]) for k, v in past]
+            mask = torch.cat((mask, torch.ones((len(rows), 1), device=dev)), dim=1)
+            out = model(token, attention_mask=mask, past_key_values=past)
+            logits, past = out.logits[:, -1, :], out.past_key_values
+            del out
+    if new:
+        for row, ids_ in zip(rows, torch.cat(new, dim=1).tolist()):
+            texts[row] += ids_
+    return texts
 
 
-def _ape_window_loop(model, prompts, max_new_tokens, dev, select):
+def _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop=None):
     """Greedy decoding of an APE TinyTracer as Ibrahim's optimus_eval.py `generate` (RQ1 exp4
     APE_CL): no KV cache; each step runs a right-padded block_size window holding the last
     <= block_size tokens of each sequence (real tokens at positions 0..n-1, so the learned
-    absolute positions match training), and reads the logits at the last real token. Left
+    absolute positions match training), and reads the logits at the last real token. With `stop`,
+    a sequence leaves the batch when it has produced it. Left
     padding or a KV cache would shift the absolute positions or run past the position table."""
     block = model.config.block_size
     seqs = [list(p) for p in prompts]
-    new = [[] for _ in prompts]
+    new, rows = [[] for _ in prompts], list(range(len(prompts)))
     with torch.no_grad():
-        for _ in range(max_new_tokens):
-            windows = [s[-block:] for s in seqs]
-            ids = torch.zeros((len(seqs), max(len(w) for w in windows)), dtype=torch.long)
+        for step in range(max_new_tokens):
+            if not rows:
+                break
+            windows = [seqs[r][-block:] for r in rows]
+            ids = torch.zeros((len(rows), max(len(w) for w in windows)), dtype=torch.long)
             for i, w in enumerate(windows):
                 ids[i, :len(w)] = torch.tensor(w)
             logits = model(ids.to(dev)).logits
             last = torch.tensor([len(w) - 1 for w in windows], device=dev)
-            token = _pick(logits[torch.arange(len(seqs), device=dev), last], select).view(-1).tolist()
-            for i, t in enumerate(token):
-                seqs[i].append(t)
-                new[i].append(t)
+            token = _pick(logits[torch.arange(len(rows), device=dev), last], select).view(-1).tolist()
+            for r, t in zip(rows, token):
+                seqs[r].append(t)
+                new[r].append(t)
+            if stop is not None and step > 0 and stop in token:
+                rows = [r for r, t in zip(rows, token) if t != stop]
     return new
 
 
