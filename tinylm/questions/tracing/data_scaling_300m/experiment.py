@@ -4,6 +4,7 @@ fig:beta_300; ICLR App. C.2)
 A TinyTracer trained on 300M Tiny-alpha (or beta) programs, 30 checkpoints (one per 10M programs),
 each scored on ID and the five OOD sets. See README.md.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +28,10 @@ CHECKPOINTS = "experiment_reboot/exp2_{language}/checkpoints1"     # under ibrah
 # test files under ibrahim_datasets: tl.stored_test_file(language, set, "300m") (checked on the original machine)
 LOGS = "experiment_reboot"
 VOCAB = {"alpha": 52, "beta": 57}
+# Score checkpoints from this number on (1 = all). Set TINYLM_FROM_CHECKPOINT=k to finish a run that
+# stopped after checkpoint k-1: the earlier checkpoints are not loaded, rows keep their numbers, and the
+# README names both run folders. (Beta stored stopped at 26 of 30 in the 22 Dec reboot.)
+FROM_CHECKPOINT = int(os.environ.get("TINYLM_FROM_CHECKPOINT", "1"))
 
 
 def run(language, source):
@@ -37,8 +42,8 @@ def run(language, source):
             raise profile.MissingAsset("smoke: the stored path needs Ibrahim's checkpoints")
         sets = {k: tinypy.read_trace_file(profile.path("ibrahim_datasets") / tl.stored_test_file(language, k, "300m"))
                 for k in tl.TEST_SETS}
-        checkpoints = map(tl.load_checkpoint, tl.stored_checkpoints(
-            profile.path("ibrahim_checkpoints") / CHECKPOINTS.format(language=language), "checkpoint_*.pth"))
+        load, paths = tl.load_checkpoint, tl.stored_checkpoints(
+            profile.path("ibrahim_checkpoints") / CHECKPOINTS.format(language=language), "checkpoint_*.pth")
     else:
         folder = tl.trained(str(tl.rq1_script(language)), N_PROGRAMS, seed=1, spec=language,
                             snapshots=SNAPSHOTS, vocab_size=VOCAB[language], smoke=profile.smoke())
@@ -46,9 +51,11 @@ def run(language, source):
         ood = ["UV"] if profile.smoke() else tl.OOD_SETS          # smoke: 2 sets x 2 snapshots
         sets = {"ID": tinypy.read_trace_file(folder / "test.txt")[:n],
                 **tl.ood_test_sets(language, n, regenerated=False, keys=ood)}   # every snapshot: their files only
-        checkpoints = map(tl.load_snapshot, tl.snapshots(folder))
-    for i, model in enumerate(checkpoints, start=1):
-        for row in tl.score_sets(model, sets, language, source=source, checkpoint=i,
+        load, paths = tl.load_snapshot, tl.snapshots(folder)
+    for i, path in enumerate(paths, start=1):
+        if i < FROM_CHECKPOINT:
+            continue
+        for row in tl.score_sets(load(path), sets, language, source=source, checkpoint=i,
                                  programs_M=i * N_PROGRAMS / SNAPSHOTS / 1e6):
             results.add("scores.csv", **row)       # one row per checkpoint and test set, as it goes
 

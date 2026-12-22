@@ -96,3 +96,21 @@ def test_score_sets_reports_the_cap(monkeypatch, data):
     rows = tl.score_sets(tiny("alibi"), {"ID": data, "D7": data}, "alpha", max_length={"D7": 1}, model="m")
     assert "max_length" not in rows[0] and rows[1]["max_length"] == 1
     assert rows[1]["n_over_length"] == len(data) and rows[1]["hard"] == 0
+
+
+def test_data_scaling_can_start_at_a_checkpoint(monkeypatch):
+    root = Path(__file__).resolve().parents[1] / "questions" / "tracing" / "data_scaling_300m"
+    monkeypatch.setenv("TINYLM_FROM_CHECKPOINT", "3")
+    ex = _module(root / "experiment.py", "data_scaling_from_test")
+    assert ex.FROM_CHECKPOINT == 3
+    loaded, rows = [], []
+    monkeypatch.setattr(ex.tl, "trained", lambda *a, **k: Path("."))
+    monkeypatch.setattr(ex.tl, "snapshots", lambda folder: ["s1", "s2", "s3", "s4"])
+    monkeypatch.setattr(ex.tl, "load_snapshot", lambda p: loaded.append(p) or p)
+    monkeypatch.setattr(ex.tinypy, "read_trace_file", lambda p: [])
+    monkeypatch.setattr(ex.tl, "ood_test_sets", lambda *a, **k: {})
+    monkeypatch.setattr(ex.tl, "score_sets", lambda m, sets, lang, **row: [dict(row, model=m)])
+    monkeypatch.setattr(ex.results, "add", lambda name, **row: rows.append(row))
+    monkeypatch.setattr(ex.profile, "smoke", lambda: False)
+    ex.run("alpha", "retrain")
+    assert loaded == ["s3", "s4"] and [r["checkpoint"] for r in rows] == [3, 4]
