@@ -23,6 +23,13 @@ SOURCES = ["logs", "stored", "retrain", "data", "retrain_s2", "retrain_s3",   # 
 DEPTHS = [6, 7, 8, 9]
 N_PROGRAMS = {"alpha": 20_000_000, "beta": 20_000_000}   # rows ".20"; the commented text says beta .12 (12M)
 N_TEST = 2048                                             # per depth; the first 1,024 are scored
+MAX_LENGTH = 20_000   # beta deep sets: longer reference traces (2-10%, up to ~1M tokens) count as
+                      # failures, the rest get their own budget (user decision, 22 Dec 2026; README)
+
+
+def caps(language, sets):
+    """Length cap per set: beta D*/ibD* sets only (alpha and every ID set stay as defined)."""
+    return {name: MAX_LENGTH for name in sets if language == "beta" and name != "ID"}
 CHECKPOINT = "experiment_reboot/exp3_{folder}/checkpoints1/best-model.pth"   # under ibrahim_checkpoints; folder alpha1 for model alpha_1 (checked on the original machine)
 TEST_FILE = "experiment_reboot/{language}_D/D{depth}/test.txt"  # under ibrahim_datasets (checked on the original machine)
 LOGS = "experiment_reboot"
@@ -68,7 +75,8 @@ def run(model, source):
             sets.update({f"ibD{d}": tinypy.read_trace_file(profile.path("ibrahim_datasets") /
                                                          TEST_FILE.format(language=language, depth=d))
                          for d in depths})
-    results.save("scores.csv", pd.DataFrame(tl.score_sets(net, sets, language, model=model, source=source)))
+    results.save("scores.csv", pd.DataFrame(tl.score_sets(net, sets, language, model=model, source=source,
+                                                          max_length=caps(language, sets))))
 
 
 def trajectory(model, source, language, script, vocab, depths, n):
@@ -97,7 +105,7 @@ def trajectory(model, source, language, script, vocab, depths, n):
     rows = []
     for name, load in nets:
         print(f"[nesting_depth] {source}: {name}", flush=True)
-        rows += [dict(r, checkpoint=name) for r in tl.score_sets(load(), sets, language, model=model, source=source)]
+        rows += [dict(r, checkpoint=name) for r in tl.score_sets(load(), sets, language, max_length=caps(language, sets), model=model, source=source)]
         results.save("trajectory.csv", pd.DataFrame(rows))          # rewritten after each checkpoint
 
 

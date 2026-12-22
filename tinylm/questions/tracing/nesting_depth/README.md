@@ -33,6 +33,17 @@ soft match (final state right) degrades gradually, staying around 40-65%.
 - Models: TinyTracer 21M, seed 1, 10 checkpoints, best validation (theirs) / last (retrain).
 - Measurement: hard (exact) and soft match (`definition="rq2"`; soft = final line right, trace
   not exact, as simple_arch.py / eval.py print it).
+- Beta deep sets (D6-D9, ibD6-ibD9): a program whose reference trace has more than 20,000 tokens
+  is not generated and counts as a failure; scores.csv reports the cap and how many programs it
+  hit (`max_length`, `n_over_length`). The other programs get their own budget (reference + 5
+  tokens) instead of the batch's longest. Why: 2-10% of the programs in these sets have traces of
+  20,000 to about 1,050,000 tokens (their files and ours alike; median about 1,000-1,400), all in
+  the first batch of 64, and greedy decoding of those alone would take days to weeks per model.
+  Exact match is the same as the original rule for every program within the cap; soft match can
+  differ only for a trace that never ends. Decided by the author on 22 Dec 2026. Alpha and every
+  ID set are scored as before. Their only beta eval log (beta_1) capped every batch at 512 new
+  tokens (eval.py: `max_output_len = min(max_output_len, block_size)`), so it cannot match traces
+  longer than 512 tokens; this explains its ID 36.23 (378 of the first 1,024 references fit).
 - Sources: `logs` (their eval logs under `ibrahim_logs/experiment_reboot`, exp3_*), `stored` (their
   exp3 checkpoints on their D sets; path patterns at the top of experiment.py, to confirm), `retrain`
   (seed 1; scored on the native D sets `D*` and on their D files `ibD*`), `retrain_s2`, `retrain_s3`

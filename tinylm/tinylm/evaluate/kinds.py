@@ -220,6 +220,21 @@ def teacher_forced(model, id_lists, batch_size=16, sort=True, edits=(), device=N
 # ============================================================================ generation
 def greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=0,
                     select="argmax", cache=True, window=None, stop=None):
+    """See _greedy_generate. max_new_tokens may also be a list, one budget per prompt: each
+    sequence is then cut at its own budget (as if generated alone), and the TinyTracer loops
+    stop a sequence once it has reached it."""
+    if not isinstance(max_new_tokens, list):
+        return _greedy_generate(model, prompts, max_new_tokens, edits, device, pad, select, cache,
+                                window, stop)
+    if len(max_new_tokens) != len(prompts):
+        raise ValueError("one budget per prompt")
+    out = _greedy_generate(model, prompts, max(max_new_tokens, default=0), edits, device, pad,
+                           select, cache, window, stop, budgets=max_new_tokens)
+    return [list(o)[:b] for o, b in zip(out, max_new_tokens)]
+
+
+def _greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=0,
+                     select="argmax", cache=True, window=None, stop=None, budgets=None):
     """Greedy continuation of each prompt (lists of ids), left-padded in one batch.
 
     Returns the generated ids of each prompt (always exactly max_new_tokens of them; cut them
@@ -241,25 +256,25 @@ def greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=0
     dev = model_device(model, device)
     if not edits and is_tinytracer(model) and getattr(model.config, "position", None) in ("ape", "rope", "rpb"):
         # RoPE / RPB as well: the original ROPE_CL and RPB_CL optimus_eval.py generate() use the same window
-        return _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop)
+        return _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop, budgets)
     if window is not None and cache:
         ids, mask = _left_pad(prompts, pad, dev)
         out = hooks.generate(model, {"input_ids": ids, "attention_mask": mask}, max_new_tokens,
                              edits, window=window, pick=lambda logits: _pick(logits, select).view(-1))
         return out[:, ids.shape[1]:].tolist()
     if not edits and select == "argmax":
-        if is_tinytracer(model) and stop is None:
+        if is_tinytracer(model) and stop is None and budgets is None:
             out = model.generate_greedy([torch.tensor(p) for p in prompts], max_new_tokens)
             return [o[len(p):].tolist() for o, p in zip(out, prompts)]
         if is_tinytracer(model):
-            return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop)
+            return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop, budgets)
         ids, mask = _left_pad(prompts, pad, dev)
         with torch.no_grad():
             out = model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=max_new_tokens,
                                  do_sample=False, num_beams=1, pad_token_id=pad)
         return [row[ids.shape[1]:].tolist() for row in out]
     if not edits and is_tinytracer(model):
-        return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop)
+        return _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop, budgets)
     if edits and cache:
         ids, mask = _left_pad(prompts, pad, dev)
         out = hooks.generate(model, {"input_ids": ids, "attention_mask": mask}, max_new_tokens,
@@ -284,10 +299,12 @@ def _left_pad(prompts, pad, dev):
     return ids.to(dev), mask.to(dev)
 
 
-def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=None, check_every=64):
-    """TinyTracer.generate_greedy with a different token choice (see greedy_generate). With `stop`,
-    every `check_every` steps: end when all sequences have produced it, and once at least half of
-    them have, drop those from the batch (and its KV cache) and go on with the others."""
+def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=None, budgets=None,
+                            check_every=64):
+    """TinyTracer.generate_greedy with a different token choice (see greedy_generate). With `stop`
+    or per-sequence `budgets`, every `check_every` steps: a sequence is done once it has produced
+    the stop token or reached its budget; end when all are done, and once at least half of them
+    are, drop those from the batch (and its KV cache) and go on with the others."""
     ids, mask = _left_pad(prompts, 0, dev)
     mask = mask.float()
     texts, rows = [[] for _ in prompts], list(range(len(prompts)))      # rows: still in the batch
@@ -299,14 +316,17 @@ def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=No
         for step in range(1, max_new_tokens + 1):
             token = _pick(logits, select)
             new.append(token)
-            if stop is not None and step % check_every == 0:
+            if (stop is not None or budgets is not None) and step % check_every == 0:
                 block, new = torch.cat(new, dim=1), []
                 for row, ids_ in zip(rows, block.tolist()):
                     texts[row] += ids_
-                hit = block == stop
-                if step == check_every:
-                    hit[:, 0] = False              # as the first token it does not count (see stop)
-                done = done | hit.any(dim=1)
+                if stop is not None:
+                    hit = block == stop
+                    if step == check_every:
+                        hit[:, 0] = False          # as the first token it does not count (see stop)
+                    done = done | hit.any(dim=1)
+                if budgets is not None:
+                    done = done | torch.tensor([step >= budgets[r] for r in rows], device=dev)
                 finished = int(done.sum())
                 if finished == len(rows):
                     break
@@ -325,7 +345,7 @@ def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=No
     return texts
 
 
-def _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop=None):
+def _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop=None, budgets=None):
     """Greedy decoding of an APE TinyTracer as Ibrahim's optimus_eval.py `generate` (RQ1 exp4
     APE_CL): no KV cache; each step runs a right-padded block_size window holding the last
     <= block_size tokens of each sequence (real tokens at positions 0..n-1, so the learned
@@ -351,6 +371,8 @@ def _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop=None):
                 new[r].append(t)
             if stop is not None and step > 0 and stop in token:
                 rows = [r for r, t in zip(rows, token) if t != stop]
+            if budgets is not None:
+                rows = [r for r in rows if len(new[r]) < budgets[r]]
     return new
 
 
@@ -433,7 +455,8 @@ def split_when_out_of_memory(generator, label="generate"):
             limit = _TOO_BIG.setdefault(model, {})
         except TypeError:                  # not a model object (e.g. None): remember in this wrapper
             limit = unkeyed
-        size = len(prompts) * (max((len(p) for p in prompts), default=0) + max_new_tokens)
+        budget = max(max_new_tokens) if isinstance(max_new_tokens, list) else max_new_tokens
+        size = len(prompts) * (max((len(p) for p in prompts), default=0) + budget)
         if len(prompts) <= 1 or size < limit.get("size", float("inf")):
             try:
                 return list(generator(model, tokenizer, prompts, max_new_tokens, edits, device))
@@ -445,8 +468,10 @@ def split_when_out_of_memory(generator, label="generate"):
             print(f"[{label}] CUDA out of memory: {len(prompts)} prompts do not fit, splitting "
                   f"batches of this size (prompts x length >= {size}) from now on", flush=True)
         half = len(prompts) // 2
-        return (run(model, tokenizer, prompts[:half], max_new_tokens, edits, device)
-                + run(model, tokenizer, prompts[half:], max_new_tokens, edits, device))
+        first, second = ((max_new_tokens[:half], max_new_tokens[half:]) if isinstance(max_new_tokens, list)
+                         else (max_new_tokens, max_new_tokens))
+        return (run(model, tokenizer, prompts[:half], first, edits, device)
+                + run(model, tokenizer, prompts[half:], second, edits, device))
     return run
 
 

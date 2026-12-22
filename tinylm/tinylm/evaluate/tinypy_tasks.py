@@ -80,7 +80,7 @@ def dry_outcome(generated_tokens, reference_tokens):
 
 def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", reference_ids=None,
                       edits=(), batch_size=None, device=None, window="default",
-                      split_on_oom=False):
+                      split_on_oom=False, max_length=None):
     """Greedy generation of each trace; correct = exact (hard) match.
 
     definition="rq2" reproduces simple_arch.py (hard, soft and failure counts; sorting by
@@ -91,6 +91,10 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
     `window` positions while decoding; "default" = the definition's (dry: 512, rq2: none).
     split_on_oom: a batch that does not fit on the GPU is split in halves (kinds.
     split_when_out_of_memory) with the batch's token budget; the other batches are unchanged.
+    max_length: programs whose reference trace has more tokens are not generated and count as
+    failures (column over_length, metric n_over_length); the others get their own budget
+    (their reference + the definition's extra tokens) instead of the batch's longest. Exact
+    match is unchanged for them; soft match can change only for a trace that never ends.
 
     reference_ids: ids (record.meta["index"], else position) of the programs the model traced
     correctly BEFORE renaming. Then three numbers are reported, because the RQ2 pipeline's
@@ -111,6 +115,9 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
     ref_of = {id(r): ref for r, ref in zip(records, refs)}
 
     def budget(batch):
+        if max_length is not None:          # own budget per program
+            own = [len(ref_of[id(r)]) + d["extra_tokens"] for r in batch]
+            return [min(n, d["max_tokens"]) for n in own] if d["max_tokens"] else own
         n = max(len(ref_of[id(r)]) for r in batch) + d["extra_tokens"]
         return min(n, d["max_tokens"]) if d["max_tokens"] else n
 
@@ -127,15 +134,30 @@ def trace_exact_match(model, dataset, tokenizer=None, definition="rq2", referenc
         return greedy_generate(model, ids, n_new, edits, device, select=d["select"], window=window,
                                stop=blank)     # both rules cut the output at its first blank line
 
+    over = [] if max_length is None else [r for r in records if len(ref_of[id(r)]) > max_length]
+    skipped = {id(r) for r in over}
+    scored = [r for r in records if id(r) not in skipped]
     scores = generate_and_check(
-        model, tok, records, lambda r: prompt_and_output(r)[0], check, budget, edits=edits,
+        model, tok, scored, lambda r: prompt_and_output(r)[0], check, budget, edits=edits,
         batch_size=batch_size or d["batch_size"], device=device,
         sort_key=lambda r: len(ref_of[id(r)]),
         generator=split_when_out_of_memory(generator, "trace_exact_match") if split_on_oom else generator)
+    if over:                                # back in dataset order, over-length rows as failures
+        rows = iter(scores.per_item.to_dict("records"))
+        filled = []
+        for i, r in enumerate(records):
+            row = ({k: None for k in scores.per_item.columns} | {"correct": False, "generated": ""}
+                   | ({"soft": False} if definition == "rq2" else {})) if id(r) in skipped else next(rows)
+            filled.append(row | {"index": i, "over_length": id(r) in skipped})
+        scores = make_scores(filled)
+    elif max_length is not None:
+        scores.per_item["over_length"] = False
     table = scores.per_item
     table.insert(1, "id", [r.meta.get("index", i) for i, r in enumerate(records)])
     n = len(table)
     scores.metrics["accuracy_all"] = scores.accuracy
+    if max_length is not None:
+        scores.metrics.update(max_length=max_length, n_over_length=len(over))
     if definition == "rq2":
         soft = int(table["soft"].sum()) if n else 0
         scores.metrics.update(soft_correct=soft, soft_accuracy=soft / n if n else None,

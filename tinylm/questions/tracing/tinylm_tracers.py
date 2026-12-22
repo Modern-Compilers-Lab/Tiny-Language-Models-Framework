@@ -311,13 +311,20 @@ def ood_test_sets(language, n=2 * TEST_SIZE, regenerated=True, keys=None):
     return sets
 
 
-def score_sets(net, sets, language="alpha", tokenizer_name="cl", **row):
-    """Hard and soft match on every test set; one dict per set."""
+def score_sets(net, sets, language="alpha", tokenizer_name="cl", max_length=None, **row):
+    """Hard and soft match on every test set; one dict per set. max_length: {set name: tokens}
+    (character tokenizer only): longer reference traces count as failures, not generated
+    (trace_exact_match max_length); the row then also has max_length and n_over_length."""
     out = []
     for name, data in sets.items():
+        cap = (max_length or {}).get(name)
         if tokenizer_name == "cl":
-            s = score(net, data, tokenizer=tokenizer(language))
+            s = score(net, data, tokenizer=tokenizer(language), **({"max_length": cap} if cap else {}))
             hard, soft, n = s.accuracy, s["soft_accuracy"], s.n
+            if cap:
+                row_cap = dict(max_length=cap, n_over_length=s["n_over_length"])
+                out.append(dict(row, language=language, test=name, n=n, hard=hard, soft=soft, **row_cap))
+                continue
         else:
             hard, soft, n = score_text(net, data, make_tokenizer(tokenizer_name, language))
         out.append(dict(row, language=language, test=name, n=n, hard=hard, soft=soft))
