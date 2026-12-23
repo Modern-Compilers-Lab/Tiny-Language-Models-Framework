@@ -335,12 +335,15 @@ def score_text(net, dataset, tok, batch_size=64, extra_tokens=5):
     """Hard / soft match for a subword tokenizer, on decoded text: greedy continuation of
     code + '#STEP', cut at the first blank line; hard = equal to the reference trace, soft = not
     hard but the last line equal (simple_arch.py's rule on text instead of token strings).
-    A batch that does not fit on the GPU is split in halves, as in score()."""
+    A batch that does not fit on the GPU is split in halves, as in score(). A sequence stops once
+    its decoded text holds a blank line (checked every 64 tokens; the scores do not change)."""
     from tinylm.evaluate.kinds import greedy_generate, split_when_out_of_memory
     from tinylm.evaluate.tinypy_tasks import prompt_and_output
     records = list(dataset)[:TEST_SIZE]
+    blank = lambda ids: "\n\n" in tok.decode(ids)      # nothing after a blank line is scored
     generate = split_when_out_of_memory(
-        lambda net, _tok, prompts, n_new, _edits, _device: greedy_generate(net, prompts, n_new), "score_text")
+        lambda net, _tok, prompts, n_new, _edits, _device: greedy_generate(net, prompts, n_new, stop=blank),
+        "score_text")
     hard = soft = 0
     for b in range(0, len(records), batch_size):
         batch = [prompt_and_output(r) for r in records[b:b + batch_size]]

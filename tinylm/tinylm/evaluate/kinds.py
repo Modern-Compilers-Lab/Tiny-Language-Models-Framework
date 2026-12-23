@@ -250,6 +250,9 @@ def _greedy_generate(model, prompts, max_new_tokens, edits=(), device=None, pad=
     edits then ends the batch once every sequence has produced it, so the lists can be shorter
     than max_new_tokens; up to the stop token they are the same. A stop token that comes first
     does not count: simple_arch.py cuts at " \\n\\n", so not at the start. Other paths ignore it.
+    stop may also be a function of the ids generated so far (a list) that returns True once the
+    rest of the sequence does not matter (e.g. its decoded text holds a blank line); the TinyTracer
+    loops call it every 64 steps, the first token included.
 
         new = greedy_generate(model, [[1, 2, 3]], 10)
     """
@@ -320,7 +323,9 @@ def _tinytracer_cached_loop(model, prompts, max_new_tokens, dev, select, stop=No
                 block, new = torch.cat(new, dim=1), []
                 for row, ids_ in zip(rows, block.tolist()):
                     texts[row] += ids_
-                if stop is not None:
+                if callable(stop):
+                    done = done | torch.tensor([stop(texts[r]) for r in rows], device=dev)
+                elif stop is not None:
                     hit = block == stop
                     if step == check_every:
                         hit[:, 0] = False          # as the first token it does not count (see stop)
@@ -369,7 +374,10 @@ def _ape_window_loop(model, prompts, max_new_tokens, dev, select, stop=None, bud
             for r, t in zip(rows, token):
                 seqs[r].append(t)
                 new[r].append(t)
-            if stop is not None and step > 0 and stop in token:
+            if callable(stop):
+                if (step + 1) % 64 == 0:
+                    rows = [r for r in rows if not stop(new[r])]
+            elif stop is not None and step > 0 and stop in token:
                 rows = [r for r, t in zip(rows, token) if t != stop]
             if budgets is not None:
                 rows = [r for r in rows if len(new[r]) < budgets[r]]
