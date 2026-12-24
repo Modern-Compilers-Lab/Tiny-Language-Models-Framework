@@ -52,6 +52,7 @@ Each folder holds one research question: the README gives the question, the meth
 | [renaming/name_diversity](renaming/name_diversity) | Name diversity of the training sets and of real code |
 | [renaming/names_per_length](renaming/names_per_length) | How many names must a tracing model see to handle unseen names? |
 | [renaming/short_names_code_only](renaming/short_names_code_only) | Short names: why the tracing model fails at the name ending |
+| [renaming/two_terms](renaming/two_terms) | The name-agnostic and name-dependent terms: why renaming breaks the choice, and why larger and high-diversity models are more robust |
 | [tracing/data_scaling_300m](tracing/data_scaling_300m) | Scaling out low-diversity data (300M programs) |
 | [tracing/framework_checks](tracing/framework_checks) | Framework checks: is the TinyPy framework what the TinyLM paper says? |
 | [tracing/nesting_depth](tracing/nesting_depth) | Nesting depth: does training on deeper programs generalise deeper still? |

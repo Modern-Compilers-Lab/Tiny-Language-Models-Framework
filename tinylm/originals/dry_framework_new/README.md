@@ -9,7 +9,7 @@ pip install -e "tinylm[all]"           # from the repository root; or use an exi
 nohup bash run_all.sh > run_all.log 2>&1 &
 ```
 
-The scripts here are cleaned copies of the ones the paper was produced with (§7 lists the changes). `reference_results/` holds the summary tables of the original runs, for checking a re-run (§6). **This pipeline has not been executed as a whole yet.** It was assembled from the original scripts and syntax-checked only (`bash -n`, `ast.parse`).
+The scripts here are cleaned copies of the ones the paper was produced with (§7 lists the changes). `reference_results/` holds the summary tables of the original runs, for checking a re-run (§6). **Executed in part (December 2026, on our university cluster with the `hpc/` jobs):** `data`, the training of eight models (0.5, 1, 10, 20, 40 and 70% with seed 2345, and seeds 97346 and 4089576 at 0.5%), and for each model `eval_final`, `decisions`, `trap` and `failures`. The results reproduce the paper's (§6, "Re-run"). Not executed yet: `eval_curves`, `probes`, `copy`, `ablate`, `cumulative`, `force` and `figures` (Figs. 3–5, Table 5).
 
 ---
 
@@ -363,6 +363,18 @@ These are recomputed from the original runs' tables in `reference_results/`. The
 A re-run will not match these exactly:
 - Retraining is not bit-identical (it uses DDP, bf16 and `torch.compile`).
 - The random-head controls are now seeded deterministically (see §7), so they draw different random sets from the original runs.
+
+**Re-run (December 2026, on our university cluster).** `data` took 1 h 7 min on one 64-CPU node. Each model trained on one GPU with the paper's global batch in 4 micro-batches of 128 sequences, one epoch of 43,249 steps: about 8 h (2.5 h for the one run that landed on an H200). `analyze.sbatch` took 11–22 min per model. Measured on the same evaluation pool:
+
+| Item | Re-run | Original |
+|---|---|---|
+| Final OOD accuracy | 23.2% at 0.5% (three seeds: 19–30%), 35.6% at 1%, 88.7% at 10%, 98.1% at 20%, 99.0% at 40%, 99.6% at 70% | 20.7%, 36.7%, 94.4%, ≥ 97.9% from 20% up |
+| Final ID accuracy | 98.8–99.9% | ≈ 99% |
+| Name-end share of OOD first failures | 92.3% at 0.5%, 94.3% at 1% | 91.18%, 93.68% |
+| Of those, at the first re-print of the name | 97.9% at 0.5% | 98.9% |
+| Trap, 0.5%, two-letter OOD names that begin a training name (three seeds pooled) | 96% overrun; 91% of the overruns write a training name (random letters: 1%) | 98%; 91% |
+
+The one difference beyond seed noise is the 10% model (88.7% against 94.4%, one seed).
 
 ---
 

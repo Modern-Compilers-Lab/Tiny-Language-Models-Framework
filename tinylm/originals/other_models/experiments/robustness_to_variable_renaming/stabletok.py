@@ -1,15 +1,16 @@
-"""A3 with unseen names whose tokens are the same after a space and after a bracket.
+"""A3 with unseen names whose tokens are the same wherever they are written in the function.
 
 Compares, on the same items, the usual unseen names and these stable ones.
 """
 
+import re
 import sys
 import time
 from collections import Counter
 from types import SimpleNamespace
 
 import env
-from adapter import load_model, select_heads, source_label
+from adapter import TokenText, load_model, select_heads, source_label
 from circuits import (
     Readout,
     Scene,
@@ -29,41 +30,72 @@ RENAMED = ("samelen", "stable")
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 TRIES = 256
 MAX_LENGTH = 40
+# The characters after which a variable can be written in Python ("." begins an attribute).
+WRITTEN_AFTER = frozenset(" \t([{,:;=+-*/%<>&|^~!@")
 
 
 class Stability:
-    """True if a name splits into the same pieces with and without a leading space."""
+    """True if a name splits into the same pieces after each of the given characters.
+
+    The name is encoded after a letter and the character, not alone: a SentencePiece tokenizer
+    (CodeLlama's) puts a space before any text it encodes, and a byte-level one may join the
+    character before a word to its letters (Qwen's joins a bracket). After a space the first
+    piece must carry the space, as it does for a word; a piece that joins the name to any other
+    character makes the name unstable. The space aside, the pieces must be the same.
+    """
 
     def __init__(self, tok):
-        self.tok, self.cache = tok, {}
+        self.tok, self.cache, self.text = tok, {}, TokenText(tok)
 
-    def pieces(self, text):
-        ids = self.tok(text, add_special_tokens=False)["input_ids"]
-        return [self.tok.decode([i]) for i in ids]
+    def pieces(self, before, name):
+        """The pieces of the name written after before, without the space, or None if they do
+        not split there as a word does."""
+        text = "x" + before + name
+        start = len(text) - len(name)
+        enc = self.tok(text, add_special_tokens=False, return_offsets_mapping=True)
+        out = []
+        for i, (a, b) in zip(enc["input_ids"], enc["offset_mapping"]):
+            if b <= start:
+                continue
+            if a < start and text[a:start].strip():
+                return None
+            if not out and before == " " and not self.text(i).startswith(" "):
+                return None
+            out.append(text[max(a, start) : b])
+        return tuple(out)
 
-    def __call__(self, name):
-        if name not in self.cache:
-            bare, spaced = self.pieces(name), self.pieces(" " + name)
-            self.cache[name] = (
-                len(bare) == len(spaced)
-                and spaced[0] == " " + bare[0]
-                and spaced[1:] == bare[1:]
-            )
-        return self.cache[name]
+    def __call__(self, name, before=(" ", "(")):
+        key = (name, before)
+        if key not in self.cache:
+            split = {self.pieces(c, name) for c in before}
+            self.cache[key] = None not in split and len(split) == 1
+        return self.cache[key]
+
+
+def written_before(src, name):
+    """A space, a bracket, and every other character written just before the name in src."""
+    found = {
+        src[m.start() - 1]
+        for m in re.finditer(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(name), src)
+        if m.start()
+    }
+    return tuple(sorted({" ", "("} | (found & WRITTEN_AFTER)))
 
 
 def stable_mapping(rec, lexicon, stable, rng, stats):
-    """Unseen names of the original length (longer when none is free), all stable."""
+    """Unseen names of the original length (longer when none is free), all stable where the
+    original name is written."""
     taken = reserved_names(rec)
     mapping = {}
     for old in rec["names"]:
+        before = written_before(rec["src"], old)
         size, new = max(1, len(old)), None
         while new is None and size <= MAX_LENGTH:
             for _ in range(TRIES):
                 name = "".join(rng.choice(LETTERS) for _ in range(size))
                 if name in taken or name in lexicon:
                     continue
-                if not stable(name):
+                if not stable(name, before):
                     stats["unstable_draws"] += 1
                     continue
                 new = name

@@ -5,12 +5,49 @@ Supports GPT-BigCode, Llama and GPT-NeoX; dimensions come from the model config.
 
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import torch.nn.functional as F
 
 import env  # noqa: F401  (puts tinylm/originals/ on sys.path)
+
+IDENTIFIER_CHAR = re.compile(r"[A-Za-z0-9_]")
+
+
+class TokenText:
+    """The text of a token as written after a letter, its leading space kept.
+
+    A token is not decoded alone: a SentencePiece tokenizer (CodeLlama's) drops the space at the
+    start of what it decodes, so that alone a token beginning a word (" in") reads like one that
+    continues the word before it ("in")."""
+
+    def __init__(self, tok):
+        self.tok, self.cache = tok, {}
+        self.anchor = tok("a", add_special_tokens=False)["input_ids"][-1]
+        self.head = self.decode([self.anchor])
+
+    def decode(self, ids):
+        return self.tok.decode(ids, clean_up_tokenization_spaces=False)
+
+    def __call__(self, i):
+        if i not in self.cache:
+            s = self.decode([self.anchor, i])
+            self.cache[i] = s[len(self.head) :] if s.startswith(self.head) else self.decode([i])
+        return self.cache[i]
+
+
+def continues_identifier(tok, size):
+    """For every token id below size: True if, written right after an identifier, it extends it."""
+    import numpy as np
+
+    text = TokenText(tok)
+    cont = np.zeros(size, dtype=bool)
+    for i in range(len(tok)):
+        s = text(i)
+        cont[i] = bool(s) and bool(IDENTIFIER_CHAR.match(s[0]))
+    return cont
 
 
 def resolve_checkpoint(path):

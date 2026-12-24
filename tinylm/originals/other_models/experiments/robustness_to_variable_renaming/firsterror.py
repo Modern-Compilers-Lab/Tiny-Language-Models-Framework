@@ -6,7 +6,7 @@ For names right before renaming and wrong after it, finds the first wrong token.
 import sys
 
 import env
-from adapter import load_model, source_label
+from adapter import continues_identifier, load_model, source_label
 
 
 BINS = ("1", "2", "3", "4+")
@@ -20,7 +20,6 @@ def pbin(n):
 
 
 def score_snapshot(model_dir, a, device):
-    import numpy as np
     import torch
     from types import SimpleNamespace
 
@@ -34,14 +33,7 @@ def score_snapshot(model_dir, a, device):
     L, H, E = cfg.n_layer, cfg.n_head, cfg.n_embd
     hd = d_head = layout.D
     max_len = min(a.max_len, getattr(cfg, "n_positions", a.max_len))
-    import re
-
-    idch = re.compile(r"[A-Za-z0-9_]")
-    nv = max(len(tok), cfg.vocab_size)
-    cont = np.zeros(nv, dtype=bool)  # the token would continue an identifier
-    for i in range(len(tok)):
-        s = tok.decode([i])
-        cont[i] = bool(s) and bool(idch.match(s[0]))
+    cont = continues_identifier(tok, max(len(tok), cfg.vocab_size))
     TL, lay = {}, {}
     for v in views:
         enc = tok(

@@ -148,6 +148,47 @@ def test_stable_names_split_the_same_way_after_a_space():
     assert len(set(mapping.values())) == 3 and stats["names"] == 3
 
 
+def metaspace_tokenizer():
+    """A small tokenizer built like CodeLlama's: it puts a space before any text it encodes and
+    drops the space at the start of what it decodes."""
+    from tokenizers import Tokenizer, decoders, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast
+
+    pieces = ["<unk>", "▁", "▁x", "x", "a", "(", "(z", "z", "▁z", "in", "▁in",
+              "w", "p", "wp", "▁w", "qq"]
+    # Log-probabilities: after a space "wp" splits as "_w" + "p", after a bracket as "wp".
+    scores = {"▁": -3.0, "wp": -1.0, "▁w": -1.0, "p": -1.0, "w": -2.0}
+    model = models.Unigram([(p, scores.get(p, -1.0)) for p in pieces], unk_id=0)
+    core = Tokenizer(model)
+    core.pre_tokenizer = pre_tokenizers.Metaspace(replacement="▁", prepend_scheme="first", split=False)
+    core.decoder = decoders.Metaspace(replacement="▁", prepend_scheme="first", split=False)
+    return PreTrainedTokenizerFast(tokenizer_object=core, unk_token="<unk>")
+
+
+def test_a_word_initial_token_does_not_continue_the_identifier_before_it():
+    from adapter import continues_identifier
+
+    tok = metaspace_tokenizer()
+    word, inner = tok.convert_tokens_to_ids("▁in"), tok.convert_tokens_to_ids("in")
+    assert tok.decode([word]) == "in"  # alone, the space is lost
+    cont = continues_identifier(tok, len(tok))
+    assert not cont[word] and cont[inner]
+
+
+def test_stable_names_are_split_in_context():
+    from stabletok import Stability, written_before
+
+    tok = metaspace_tokenizer()
+    stable = Stability(tok)
+    assert stable.pieces(" ", "wp") == ("w", "p") and stable.pieces("(", "wp") == ("wp",)
+    assert stable("in") and not stable("wp")
+    assert stable.pieces("(", "z") is None and not stable("z")  # the bracket joins the name
+    assert stable("z", (" ",))
+    assert stable.pieces(" ", "qq") is None and stable("qq", ("(",))  # the space is a token alone
+    src = "def f(a):\n    return [a] + -a"
+    assert written_before(src, "a") == (" ", "(", "-", "[")
+
+
 def test_written_positions_cover_parameters_targets_and_except_names():
     import env
     from features import assigned_offsets

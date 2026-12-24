@@ -8,7 +8,7 @@ import sys
 import time
 
 import env
-from adapter import load_model, select_heads, source_label
+from adapter import TokenText, continues_identifier, load_model, select_heads, source_label
 
 
 def score_snapshot(model_dir, a, device):
@@ -29,13 +29,12 @@ def score_snapshot(model_dir, a, device):
     hd = d_head = layout.D
     max_len = min(a.max_len, getattr(cfg, "n_positions", a.max_len))
     nv = max(len(tok), cfg.vocab_size)
-    idch, idstart = re.compile(r"[A-Za-z0-9_]"), re.compile(r"^\s*[A-Za-z_]")
-    cont = np.zeros(nv, dtype=bool)  # token would continue an identifier
+    idstart = re.compile(r"^\s*[A-Za-z_]")
+    cont = continues_identifier(tok, nv)  # token would continue an identifier
     idlike = np.zeros(nv, dtype=bool)  # token can begin an identifier
+    text = TokenText(tok)
     for i in range(len(tok)):
-        s = tok.decode([i])
-        cont[i] = bool(s) and bool(idch.match(s[0]))
-        idlike[i] = bool(idstart.match(s))
+        idlike[i] = bool(idstart.match(text(i)))
     t0 = time.time()
 
     TL, lay = {}, {}
