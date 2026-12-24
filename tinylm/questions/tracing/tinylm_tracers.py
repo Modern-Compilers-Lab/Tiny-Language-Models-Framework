@@ -311,13 +311,20 @@ def ood_test_sets(language, n=2 * TEST_SIZE, regenerated=True, keys=None):
     return sets
 
 
-def score_sets(net, sets, language="alpha", tokenizer_name="cl", **row):
-    """Hard and soft match on every test set; one dict per set."""
+def score_sets(net, sets, language="alpha", tokenizer_name="cl", max_length=None, **row):
+    """Hard and soft match on every test set; one dict per set. max_length: {set name: tokens}
+    (character tokenizer only): longer reference traces count as failures, not generated
+    (trace_exact_match max_length); the row then also has max_length and n_over_length."""
     out = []
     for name, data in sets.items():
+        cap = (max_length or {}).get(name)
         if tokenizer_name == "cl":
-            s = score(net, data, tokenizer=tokenizer(language))
+            s = score(net, data, tokenizer=tokenizer(language), **({"max_length": cap} if cap else {}))
             hard, soft, n = s.accuracy, s["soft_accuracy"], s.n
+            if cap:
+                row_cap = dict(max_length=cap, n_over_length=s["n_over_length"])
+                out.append(dict(row, language=language, test=name, n=n, hard=hard, soft=soft, **row_cap))
+                continue
         else:
             hard, soft, n = score_text(net, data, make_tokenizer(tokenizer_name, language))
         out.append(dict(row, language=language, test=name, n=n, hard=hard, soft=soft))
@@ -328,12 +335,15 @@ def score_text(net, dataset, tok, batch_size=64, extra_tokens=5):
     """Hard / soft match for a subword tokenizer, on decoded text: greedy continuation of
     code + '#STEP', cut at the first blank line; hard = equal to the reference trace, soft = not
     hard but the last line equal (simple_arch.py's rule on text instead of token strings).
-    A batch that does not fit on the GPU is split in halves, as in score()."""
+    A batch that does not fit on the GPU is split in halves, as in score(). A sequence stops once
+    its decoded text holds a blank line (checked every 64 tokens; the scores do not change)."""
     from tinylm.evaluate.kinds import greedy_generate, split_when_out_of_memory
     from tinylm.evaluate.tinypy_tasks import prompt_and_output
     records = list(dataset)[:TEST_SIZE]
+    blank = lambda ids: "\n\n" in tok.decode(ids)      # nothing after a blank line is scored
     generate = split_when_out_of_memory(
-        lambda net, _tok, prompts, n_new, _edits, _device: greedy_generate(net, prompts, n_new), "score_text")
+        lambda net, _tok, prompts, n_new, _edits, _device: greedy_generate(net, prompts, n_new, stop=blank),
+        "score_text")
     hard = soft = 0
     for b in range(0, len(records), batch_size):
         batch = [prompt_and_output(r) for r in records[b:b + batch_size]]

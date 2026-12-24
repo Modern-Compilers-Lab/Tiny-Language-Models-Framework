@@ -35,7 +35,7 @@ def _generator(data, calls, fits):
         prompt, output = prompt_and_output(record)
         answers[prompt] = output if i % 2 == 0 else ""
 
-    def generate(net, prompts, n_new):
+    def generate(net, prompts, n_new, stop=None):
         calls.append((len(prompts), n_new))
         if len(prompts) > fits:
             raise torch.OutOfMemoryError("too big")
