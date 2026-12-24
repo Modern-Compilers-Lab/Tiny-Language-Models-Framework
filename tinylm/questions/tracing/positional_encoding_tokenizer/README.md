@@ -1,9 +1,9 @@
 # Positional encoding and tokenizer: do they change OOD tracing?
 
-Status: not complete (23 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: all six
-alpha cells done (17-19 Dec); beta APE/CL, RoPE/CL (20 Dec), ALiBi/CL (22 Dec) and RPB/CL (23 Dec)
-done; beta ALiBi/BBPE and ALiBi/SP trained, scored again after their first scoring ran out of GPU
-memory.
+Status: not complete (24 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: all six
+alpha cells done (17-19 Dec); beta APE/CL, RoPE/CL (20 Dec), ALiBi/CL (22 Dec), RPB/CL (23 Dec) and
+ALiBi/BBPE (24 Dec) done; beta ALiBi/SP trained, scored again after its first scoring ran out of
+GPU memory.
 No stored source (no checkpoints).
 Papers: TinyLM paper, Sec. "Ablation", tab:combined-ablation (alpha) and App.
 ap:ablation_extended tab:combined-ablation-extended (beta); the ICLR paper, App.
@@ -109,7 +109,7 @@ Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv`, 84 rows tagged
   54.79; APE printed DCF 98.93 equals the log's ID, which suggests a column slip when the table
   was assembled). 6 are beta ALiBi/CL LS/DN/MO, where the logs have no value (stored values above
   equal the printed ones). ICLR Table 3: 8 MISMATCH (ALiBi, CL, APE, RoPE ID and UV).
-- retrain: see "Retrain" below (9 of 12 cells scored).
+- retrain: see "Retrain" below (11 of 12 cells scored).
 
 Retrain (source `retrain`: TinyLM regenerates the 20M programs with their generator scripts and
 trains each variant once, seed 1 (beta RoPE seed 2, as its log); same 1,024 test programs per set;
@@ -127,6 +127,7 @@ hard match in %):
 | beta | RoPE/CL | 99.02 | 58.50 | 0.00 | 0.00 | 93.55 | 2.73 | `2026-12-19_024300_variant-rope_cl_language-beta_source-retrain` |
 | beta | ALiBi/CL | 99.22 | 68.65 | 0.00 | 0.00 | 77.05 | 2.73 | `2026-12-18_203431_variant-alibi_cl_language-beta_source-retrain` |
 | beta | RPB/CL | 98.93 | 54.30 | 0.00 | 20.21 | 94.63 | 1.56 | `2026-12-23_001110_variant-rpb_cl_language-beta_source-retrain` |
+| beta | ALiBi/BBPE | 99.41 | 60.55 | 0.00 | 0.10 | 82.81 | 1.86 | `2026-12-23_001110_variant-alibi_bbpe_language-beta_source-retrain` |
 
 - Against the printed alpha rows: ID within 0.10 for all four. APE reproduces the printed row
   (ID 99.32 and MO 0.68 exactly, LS -0.29, DCF -0.30, UV +0.68), which no source log does (the log
@@ -168,7 +169,13 @@ hard match in %):
   variant (`logs_ablation2`, Limits) also reached MO 72.95. Scored with the 512-token window (no
   KV cache), as in Notes; training was stopped by a machine reboot at step 89,118 of 99,023 and
   resumed from its saved state (same schedule and data order).
-- The other two beta cells (ALiBi/BBPE, ALiBi/SP): being scored again; not part of this answer yet.
+- Beta ALiBi/BBPE against its printed row (= log): ID +0.48, DN equal (0.00), MO +0.10, UV
+  -0.19; LS 60.55 vs 55.66 (+4.89); DCF 82.81 vs 72.36 (+10.45). One seed, so not resolved. DN,
+  MO and UV are inside the confirm bounds. Scored on decoded text (`score_text`), generating each
+  batch up to its longest reference (before the blank-line stop of `score_text`, which does not
+  change scores); batches that did not fit on the GPU were split (greedy decoding: same programs,
+  same rule).
+- The other beta cell (ALiBi/SP): being scored again; not part of this answer yet.
 
 Limits:
 - One run per variant, no seeds or intervals; the only model-level check is the log reading.
