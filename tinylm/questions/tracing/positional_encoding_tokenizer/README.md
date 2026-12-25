@@ -1,9 +1,8 @@
 # Positional encoding and tokenizer: do they change OOD tracing?
 
-Status: not complete (24 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: all six
-alpha cells done (17-19 Dec); beta APE/CL, RoPE/CL (20 Dec), ALiBi/CL (22 Dec), RPB/CL (23 Dec) and
-ALiBi/BBPE (24 Dec) done; beta ALiBi/SP trained, scored again after its first scoring ran out of
-GPU memory.
+Status: done (25 Dec 2026). Logs done (17 Dec). Retrain, one seed per variant: all six alpha
+cells (17-19 Dec) and all six beta cells (APE/CL, RoPE/CL 20 Dec; ALiBi/CL 22 Dec; RPB/CL 23 Dec;
+ALiBi/BBPE 24 Dec; ALiBi/SP 25 Dec) done.
 No stored source (no checkpoints).
 Papers: TinyLM paper, Sec. "Ablation", tab:combined-ablation (alpha) and App.
 ap:ablation_extended tab:combined-ablation-extended (beta); the ICLR paper, App.
@@ -97,6 +96,13 @@ below 10% (alpha and beta). Refuted if some variant reaches UV or DN above 20%."
 - No variant fixes the failures: DN, MO and UV stay far below DCF and LS everywhere. The variants
   differ most on LS (43.46-57.91 alpha, 45.80-73.34 beta) and DCF (83.59-98.54 alpha,
   72.36-97.36 beta), as hypothesized.
+- Retrain (all 12 cells, one seed each; "Retrain" below) gives the same answer, partly, for a
+  different reason. Alpha: all six variants meet the confirm condition (DN 0.00, MO at most 1.07,
+  UV at most 4.10). Beta: DN is 0.00 and UV at most 8.98 for all six, but MO is 2.25 for APE/CL
+  and 20.21 for RPB/CL, above the 2% bound; the other four have MO at most 0.49. No cell reaches
+  UV or DN above 20%, so it is not refuted. The variants again differ most on LS (48.73-57.42
+  alpha, 43.16-68.65 beta) and DCF (81.64-98.63 alpha, 59.08-96.78 beta). With one seed, the beta
+  RPB/CL MO value is not resolved.
 
 Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv`, 84 rows tagged
 `tracing/positional_encoding_tokenizer`; `papers/iclr2027/numbers_tinypy.csv`, 14 rows, Table 3):
@@ -109,7 +115,7 @@ Paper comparison (audit: `papers/tinylm/numbers_tinypy.csv`, 84 rows tagged
   54.79; APE printed DCF 98.93 equals the log's ID, which suggests a column slip when the table
   was assembled). 6 are beta ALiBi/CL LS/DN/MO, where the logs have no value (stored values above
   equal the printed ones). ICLR Table 3: 8 MISMATCH (ALiBi, CL, APE, RoPE ID and UV).
-- retrain: see "Retrain" below (11 of 12 cells scored).
+- retrain: see "Retrain" below (12 of 12 cells scored).
 
 Retrain (source `retrain`: TinyLM regenerates the 20M programs with their generator scripts and
 trains each variant once, seed 1 (beta RoPE seed 2, as its log); same 1,024 test programs per set;
@@ -128,6 +134,7 @@ hard match in %):
 | beta | ALiBi/CL | 99.22 | 68.65 | 0.00 | 0.00 | 77.05 | 2.73 | `2026-12-18_203431_variant-alibi_cl_language-beta_source-retrain` |
 | beta | RPB/CL | 98.93 | 54.30 | 0.00 | 20.21 | 94.63 | 1.56 | `2026-12-23_001110_variant-rpb_cl_language-beta_source-retrain` |
 | beta | ALiBi/BBPE | 99.41 | 60.55 | 0.00 | 0.10 | 82.81 | 1.86 | `2026-12-23_001110_variant-alibi_bbpe_language-beta_source-retrain` |
+| beta | ALiBi/SP | 99.41 | 43.16 | 0.00 | 0.49 | 59.08 | 5.27 | `2026-12-23_001110_variant-alibi_sp_language-beta_source-retrain` |
 
 - Against the printed alpha rows: ID within 0.10 for all four. APE reproduces the printed row
   (ID 99.32 and MO 0.68 exactly, LS -0.29, DCF -0.30, UV +0.68), which no source log does (the log
@@ -175,7 +182,10 @@ hard match in %):
   batch up to its longest reference (before the blank-line stop of `score_text`, which does not
   change scores); batches that did not fit on the GPU were split (greedy decoding: same programs,
   same rule).
-- The other beta cell (ALiBi/SP): being scored again; not part of this answer yet.
+- Beta ALiBi/SP against its printed row (= log): ID +0.29, DN equal (0.00), MO +0.49, UV +3.12;
+  LS 43.16 vs 45.80 (-2.64); DCF 59.08 vs 72.85 (-13.77). One seed, so not resolved. DN, MO and UV
+  are inside the confirm bounds. Scored as beta ALiBi/BBPE (decoded text, batches split when they
+  did not fit on the GPU).
 
 Limits:
 - One run per variant, no seeds or intervals; the only model-level check is the log reading.
